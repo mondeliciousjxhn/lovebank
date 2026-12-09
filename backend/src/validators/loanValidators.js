@@ -93,6 +93,15 @@ const voidPaymentRules = [paymentIdParam, reasonRule()];
 const voidAdjustmentRules = [adjustmentIdParam, reasonRule()];
 const cancelRules = [idParam, reasonRule()];
 
+// Approving a loan: an optional note.
+const approveLoanRules = [
+  idParam,
+  body('note')
+    .optional({ values: 'falsy' })
+    .isString().trim()
+    .isLength({ max: 300 }).withMessage('Note must be at most 300 characters.'),
+];
+
 // Signed amount: "500" reduces the balance, "-500" adds to it.
 const adjustmentRules = [
   idParam,
@@ -143,6 +152,9 @@ const loanSettingsRules = [
   body('max_active_loans_per_member')
     .optional()
     .isInt({ min: 1, max: 20 }).withMessage('The loan limit must be 1 to 20.'),
+  body('loan_approval_required')
+    .optional()
+    .isBoolean({ strict: true }).withMessage('"loan_approval_required" must be true or false.'),
   body('reason')
     .optional({ values: 'falsy' })
     .isString().trim()
@@ -158,6 +170,7 @@ module.exports = {
   adjustmentRules,
   voidAdjustmentRules,
   cancelRules,
+  approveLoanRules,
   submitApplicationRules,
   approveApplicationRules,
   rejectApplicationRules,

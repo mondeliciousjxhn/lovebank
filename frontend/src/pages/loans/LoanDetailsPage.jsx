@@ -14,6 +14,7 @@ import AdjustmentModal from '../../components/loans/AdjustmentModal.jsx';
 import ReleaseLoanModal from '../../components/loans/ReleaseLoanModal.jsx';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
 import ReceiptButton from '../../components/documents/ReceiptButton.jsx';
+import LoanApprovalButtons from '../../components/loans/LoanApprovalButtons.jsx';
 
 const OPEN = ['released', 'partially_paid', 'overdue'];
 const LEDGER_LABELS = {
@@ -72,7 +73,8 @@ export default function LoanDetailsPage() {
   const isOpen = OPEN.includes(loan.status);
   const canAdjust = isOpen || loan.status === 'fully_paid';
   const hasValidMoney = payments.some((p) => !p.is_void) || adjustments.some((a) => !a.is_void);
-  const canCancel = loan.status === 'pending' || loan.status === 'approved' || (loan.release_date && loan.status !== 'cancelled' && !hasValidMoney);
+  const needsApproval = loan.status === 'pending' && !!detail.approvalRequired;
+  const canCancel = !needsApproval && (loan.status === 'pending' || loan.status === 'approved' || (loan.release_date && loan.status !== 'cancelled' && !hasValidMoney));
 
   return (
     <div className="space-y-6">
@@ -92,7 +94,8 @@ export default function LoanDetailsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(loan.status === 'pending' || loan.status === 'approved') && (
+          {needsApproval && <LoanApprovalButtons loan={loan} onDone={(d, message) => { setDetail(d); setNotice(message); }} />}
+          {!needsApproval && (loan.status === 'pending' || loan.status === 'approved') && (
             <button className={secondaryButton} onClick={() => setModal({ type: 'release' })}><Banknote className="h-4 w-4" /> Release</button>
           )}
           {isOpen && (
@@ -106,6 +109,12 @@ export default function LoanDetailsPage() {
           )}
         </div>
       </div>
+
+      {needsApproval && (
+        <p role="status" data-testid="awaiting-approval" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+          Waiting for approval. An Admin or Moderator must approve this loan before it can be released.
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Balance</p><p className="mt-1 text-xl font-bold" data-testid="loan-balance">{loan.status === 'cancelled' ? '—' : formatPeso(loan.balance)}</p></div>
@@ -130,6 +139,7 @@ export default function LoanDetailsPage() {
           <Field label="Last due date">{formatDate(loan.due_date)}</Field>
           <Field label="Last payment">{loan.last_payment_date ? formatDate(loan.last_payment_date) : '—'}</Field>
           <Field label="Registered by">{loan.registered_by_username} · {formatDateTime(loan.created_at)}</Field>
+          {loan.approved_by_username && <Field label="Approved by">{loan.approved_by_username} · {formatDateTime(loan.approved_at)}</Field>}
           <Field label="Released by">{loan.released_by_username}</Field>
           {loan.application_id && <Field label="From application">#{loan.application_id}</Field>}
           <Field label="Remarks">{loan.remarks}</Field>

@@ -35,6 +35,8 @@ router.post('/applications/:id/approve', v.approveApplicationRules, validate, co
 router.post('/applications/:id/reject', v.rejectApplicationRules, validate, controller.rejectApplication);
 
 router.get('/:id', v.idParam, validate, controller.getOne);
+router.post('/:id/approve', v.approveLoanRules, validate, controller.approve);
+router.post('/:id/reject', v.cancelRules, validate, controller.reject);
 router.post('/:id/release', v.releaseRules, validate, controller.release);
 router.post('/:id/payments', v.paymentRules, validate, controller.recordPayment);
 router.post('/:id/adjustments', v.adjustmentRules, validate, controller.addAdjustment);

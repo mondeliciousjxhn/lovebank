@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   RefreshCw, Users, UserPlus, ClipboardList, FilePlus2, Inbox, FileBarChart, Coins, Wallet, HandCoins, AlertTriangle,
-  CircleSlash, CircleDashed, CalendarClock, Receipt, UserRound, RotateCcw, PiggyBank, Landmark,
+  CircleSlash, CircleDashed, CalendarClock, Receipt, UserRound, RotateCcw, PiggyBank, Landmark, BadgeCheck,
 } from 'lucide-react';
 import { getStaffDashboard } from '../../services/dashboardApi';
 import { getErrorMessage } from '../../utils/errors';
@@ -70,6 +70,9 @@ export default function StaffDashboard() {
     { to: '/contributions', label: 'Record contributions', description: 'Monitor cutoffs and take payments', icon: ClipboardList },
     { to: '/loans/new', label: 'Register a loan', description: 'Quote, register and release', icon: FilePlus2 },
     { to: '/loans/applications', label: 'Review applications', description: 'Members waiting for a decision', icon: Inbox, badge: c.applications_waiting },
+    ...(c.loan_approval_required
+      ? [{ to: '/loans/approvals', label: 'Approve loans', description: 'Loans waiting before release', icon: BadgeCheck, badge: c.loans_awaiting_approval }]
+      : []),
     { to: '/members/new', label: 'Register a member', description: 'Add a member and their login', icon: UserPlus },
     { to: '/reports', label: 'Reports', description: 'Summaries, PDF and Excel', icon: FileBarChart },
     user.role === 'admin'

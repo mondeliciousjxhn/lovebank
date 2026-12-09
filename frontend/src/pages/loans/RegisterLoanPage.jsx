@@ -29,6 +29,7 @@ export default function RegisterLoanPage() {
     getLoanSettings()
       .then((s) => {
         setSettings(s);
+        if (s.loanApprovalRequired) setReleaseNow(false);
         setForm((f) => ({ ...f, interest_method: s.defaultInterestMethod, interest_rate: s.defaultInterestRate }));
       })
       .catch((err) => setError(getErrorMessage(err)));
@@ -160,6 +161,11 @@ export default function RegisterLoanPage() {
           <input id="ln-remarks" className={inputClass} value={form.remarks} maxLength={500} onChange={set('remarks')} />
         </div>
 
+        {settings?.loanApprovalRequired ? (
+          <p className="border-t border-slate-200 pt-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300" data-testid="approval-note">
+            Approval is on: the loan will be saved as Pending and must be approved on the Loan Approvals page before it can be released.
+          </p>
+        ) : (
         <div className="space-y-1 border-t border-slate-200 pt-4 dark:border-slate-700">
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} />
@@ -171,6 +177,7 @@ export default function RegisterLoanPage() {
             {!releaseNow && ' The loan will be saved as Pending. Release it later from the loan page.'}
           </p>
         </div>
+        )}
 
         <div className="flex justify-end">
           <button type="submit" className={primaryButton} disabled={saving}>

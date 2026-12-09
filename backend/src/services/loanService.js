@@ -37,6 +37,11 @@ async function getLoanDefaults(client) {
   };
 }
 
+// Phase 12: when on, a loan must be approved (by an Admin or Moderator) before it is released.
+async function approvalRequired(client) {
+  return (await settingsModel.getValue('loan_approval_required', client)) === 'true';
+}
+
 // Every instalment must be at least ₱1.00.
 function assertTermFits(principalCents, termMonths) {
   if (principalCents < termMonths * 100) {
@@ -256,6 +261,7 @@ async function getDetail(id, { memberId = null, includeLedger = true } = {}) {
     adjustments,
   };
   if (includeLedger) result.ledger = ledger;
+  if (!memberId) result.approvalRequired = await approvalRequired();
   return result;
 }
 
@@ -370,6 +376,9 @@ async function releaseTx(client, loanId, releaseDateInput, actor, ip) {
   if (!['pending', 'approved'].includes(loan.status)) {
     throw new AppError('Only a pending loan can be released.', 409, 'NOT_PENDING');
   }
+  if (loan.status === 'pending' && await approvalRequired(client)) {
+    throw new AppError('This loan must be approved before it can be released.', 409, 'APPROVAL_REQUIRED');
+  }
   const today = await getToday(client);
   const releaseDate = releaseDateInput || today;
   if (releaseDate > today) {
@@ -460,6 +469,71 @@ async function registerLoan(data, actor, ip) {
       await releaseTx(client, id, data.release_date || data.loan_date, actor, ip);
     }
     return id;
+  });
+  return getDetail(loanId);
+}
+
+// Approves a pending loan inside an open transaction. The person who registered the loan may
+// approve it too (decided in Phase 12); the audit log notes when that happens.
+async function approveTx(client, loanId, note, actor, ip, { fromApplication = null } = {}) {
+  const loan = await loanModel.lockById(client, loanId);
+  if (!loan) throw new AppError('Loan not found.', 404, 'NOT_FOUND');
+  if (loan.status !== 'pending') {
+    throw new AppError(
+      loan.status === 'approved' ? 'This loan is already approved.' : 'Only a pending loan can be approved.',
+      409, 'NOT_PENDING'
+    );
+  }
+  await loanModel.markApproved(client, loanId, { approvedBy: actor.id });
+  await logAudit(
+    {
+      userId: actor.id,
+      action: 'approve_loan',
+      module: 'loans',
+      recordId: loanId,
+      oldValues: { status: 'pending' },
+      newValues: {
+        status: 'approved',
+        loan_reference: loan.loan_reference,
+        principal_amount: loan.principal_amount,
+        self_approved: String(loan.registered_by) === String(actor.id),
+        from_application: fromApplication,
+      },
+      reason: note || null,
+      ip,
+    },
+    client
+  );
+}
+
+async function approveLoan(loanId, note, actor, ip) {
+  await withTransaction((client) => approveTx(client, loanId, note ? String(note).trim() : null, actor, ip));
+  return getDetail(loanId);
+}
+
+// Rejecting cancels a loan that was not released yet, with the reason.
+async function rejectLoan(loanId, reason, actor, ip) {
+  await withTransaction(async (client) => {
+    const loan = await loanModel.lockById(client, loanId);
+    if (!loan) throw new AppError('Loan not found.', 404, 'NOT_FOUND');
+    if (!['pending', 'approved'].includes(loan.status)) {
+      throw new AppError('Only a loan that is not released yet can be rejected.', 409, 'NOT_PENDING');
+    }
+    const text = String(reason).trim();
+    await loanModel.markCancelled(client, loanId, { cancelledBy: actor.id, reason: text });
+    await logAudit(
+      {
+        userId: actor.id,
+        action: 'reject_loan',
+        module: 'loans',
+        recordId: loanId,
+        oldValues: { status: loan.status },
+        newValues: { status: 'cancelled', loan_reference: loan.loan_reference },
+        reason: text,
+        ip,
+      },
+      client
+    );
   });
   return getDetail(loanId);
 }
@@ -755,6 +829,10 @@ module.exports = {
   getOwnMemberId,
   createLoanTx,
   releaseTx,
+  approvalRequired,
+  approveTx,
+  approveLoan,
+  rejectLoan,
   registerLoan,
   releaseLoan,
   recordPayment,

@@ -14,6 +14,7 @@ const BASE_FROM = `
   JOIN users rb ON rb.id = l.registered_by
   LEFT JOIN users relb ON relb.id = l.released_by
   LEFT JOIN users cb ON cb.id = l.cancelled_by
+  LEFT JOIN users ab ON ab.id = l.approved_by
   LEFT JOIN LATERAL (
     SELECT COALESCE(SUM(amount), 0) AS paid, MAX(payment_date) AS last_payment_date
       FROM loan_payments WHERE loan_id = l.id AND is_void = FALSE
@@ -30,7 +31,8 @@ const SELECT_FIELDS = `
   l.due_date, l.status, l.remarks, l.application_id, l.cancelled_at, l.cancel_reason,
   l.created_at, l.updated_at,
   rb.username AS registered_by_username, relb.username AS released_by_username,
-  cb.username AS cancelled_by_username,
+  cb.username AS cancelled_by_username, l.approved_at, l.registered_by, l.approved_by,
+  ab.username AS approved_by_username,
   m.member_number, m.first_name, m.middle_name, m.last_name, m.status AS member_status,
   pay.paid AS amount_paid, pay.last_payment_date, adj.net AS adjustments_total,
   (l.total_payable - pay.paid - adj.net) AS balance
@@ -93,6 +95,7 @@ async function summary(filters) {
     `SELECT
        COUNT(*)::int AS total,
        COUNT(*) FILTER (WHERE l.status = 'pending')::int AS pending,
+       COUNT(*) FILTER (WHERE l.status = 'approved')::int AS approved,
        COUNT(*) FILTER (WHERE l.status = ANY($${params.length + 1}::text[]))::int AS active,
        COUNT(*) FILTER (WHERE l.status = 'overdue')::int AS overdue,
        COUNT(*) FILTER (WHERE l.status = 'fully_paid')::int AS fully_paid,
@@ -168,6 +171,13 @@ async function markReleased(client, id, { releaseDate, releasedBy, dueDate }) {
 
 async function setStatus(client, id, status) {
   await client.query('UPDATE loans SET status = $1 WHERE id = $2 AND status <> $1', [status, id]);
+}
+
+async function markApproved(client, id, { approvedBy }) {
+  await client.query(
+    "UPDATE loans SET status = 'approved', approved_by = $1, approved_at = NOW() WHERE id = $2 AND status = 'pending'",
+    [approvedBy, id]
+  );
 }
 
 async function markCancelled(client, id, { cancelledBy, reason }) {
@@ -416,6 +426,7 @@ module.exports = {
   countUnpaidForMember,
   markReleased,
   setStatus,
+  markApproved,
   markCancelled,
   insertInstallments,
   listInstallments,

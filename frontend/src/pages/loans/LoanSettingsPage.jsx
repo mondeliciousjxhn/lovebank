@@ -11,6 +11,12 @@ const KEY_LABELS = {
   default_interest_rate: 'Default rate (% per month)',
   default_interest_method: 'Default interest method',
   max_active_loans_per_member: 'Most unpaid loans per member',
+  loan_approval_required: 'Approval before release',
+};
+const historyValue = (key, value) => {
+  if (value === null || value === undefined) return '—';
+  if (key === 'loan_approval_required') return value === 'true' ? 'On' : 'Off';
+  return value;
 };
 
 export default function LoanSettingsPage() {
@@ -27,6 +33,7 @@ export default function LoanSettingsPage() {
       default_interest_rate: s.defaultInterestRate,
       default_interest_method: s.defaultInterestMethod,
       max_active_loans_per_member: String(s.maxActiveLoansPerMember),
+      loan_approval_required: !!s.loanApprovalRequired,
       reason: '',
     });
   };
@@ -53,6 +60,7 @@ export default function LoanSettingsPage() {
         default_interest_rate: form.default_interest_rate.trim(),
         default_interest_method: form.default_interest_method,
         max_active_loans_per_member: Number(form.max_active_loans_per_member),
+        loan_approval_required: form.loan_approval_required,
         reason: form.reason,
       }));
       setNotice('Loan settings saved. They apply to new loans only.');
@@ -73,7 +81,7 @@ export default function LoanSettingsPage() {
       <Notice message={notice} onClose={() => setNotice('')} />
 
       <section className="space-y-4 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Default interest</p>
             <p className="mt-1 text-2xl font-bold">{interestLabel(settings.defaultInterestMethod, settings.defaultInterestRate)}</p>
@@ -81,6 +89,10 @@ export default function LoanSettingsPage() {
           <div>
             <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Unpaid loans allowed per member</p>
             <p className="mt-1 text-2xl font-bold">{settings.maxActiveLoansPerMember}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Approval before release</p>
+            <p className="mt-1 text-2xl font-bold" data-testid="approval-state">{settings.loanApprovalRequired ? 'On' : 'Off'}</p>
           </div>
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -108,6 +120,18 @@ export default function LoanSettingsPage() {
                 <input id="ls-max" type="number" min={1} max={20} className={inputClass} value={form.max_active_loans_per_member} onChange={set('max_active_loans_per_member')} required />
               </div>
             </div>
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700" htmlFor="ls-approval">
+              <input id="ls-approval" type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-700"
+                checked={form.loan_approval_required}
+                onChange={(e) => setForm((f) => ({ ...f, loan_approval_required: e.target.checked }))} />
+              <span>
+                <span className="font-medium">Loans need approval before release</span>
+                <span className="block text-slate-500 dark:text-slate-400">
+                  A new loan waits as Pending until an Admin or Moderator approves it on the Loan Approvals page.
+                  Approving a member's application counts as the approval.
+                </span>
+              </span>
+            </label>
             <div>
               <label className={label} htmlFor="ls-reason">Reason (optional)</label>
               <input id="ls-reason" className={inputClass} value={form.reason} maxLength={300} onChange={set('reason')} />
@@ -135,7 +159,7 @@ export default function LoanSettingsPage() {
                 <tr key={h.id} className="border-b border-slate-100 last:border-0 dark:border-slate-700">
                   <td className="px-6 py-2">{formatDateTime(h.created_at)}</td>
                   <td className="px-6 py-2">{KEY_LABELS[h.setting_key] || h.setting_key}</td>
-                  <td className="px-6 py-2">{h.old_value ?? '—'} → {h.new_value}</td>
+                  <td className="px-6 py-2">{historyValue(h.setting_key, h.old_value)} → {historyValue(h.setting_key, h.new_value)}</td>
                   <td className="px-6 py-2">{h.changed_by_username || '—'}</td>
                 </tr>
               ))}

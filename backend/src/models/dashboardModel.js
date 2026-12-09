@@ -35,7 +35,9 @@ async function staffCards({ monthStart, monthEnd }) {
        (SELECT COUNT(*)::int FROM contributions WHERE status = 'partial') AS partial_total,
        (SELECT COUNT(*)::int FROM loans WHERE status = 'overdue') AS overdue_loans,
        (SELECT COUNT(*)::int FROM loans WHERE status IN ${ACTIVE_LOAN}) AS active_loans,
-       (SELECT COUNT(*)::int FROM loan_applications WHERE status = 'submitted') AS applications_waiting`,
+       (SELECT COUNT(*)::int FROM loan_applications WHERE status = 'submitted') AS applications_waiting,
+       (SELECT COUNT(*)::int FROM loans WHERE status = 'pending') AS loans_awaiting_approval,
+       (SELECT setting_value = 'true' FROM system_settings WHERE setting_key = 'loan_approval_required') AS loan_approval_required`,
     [monthStart, monthEnd]
   );
   return rows[0];

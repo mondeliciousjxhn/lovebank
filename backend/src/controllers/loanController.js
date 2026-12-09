@@ -28,6 +28,14 @@ exports.release = asyncHandler(async (req, res) => {
   res.json(await loanService.releaseLoan(req.params.id, req.body.release_date, req.user, req.ip));
 });
 
+exports.approve = asyncHandler(async (req, res) => {
+  res.json(await loanService.approveLoan(req.params.id, req.body.note, req.user, req.ip));
+});
+
+exports.reject = asyncHandler(async (req, res) => {
+  res.json(await loanService.rejectLoan(req.params.id, req.body.reason, req.user, req.ip));
+});
+
 exports.recordPayment = asyncHandler(async (req, res) => {
   res.status(201).json(await loanService.recordPayment(req.params.id, req.body, req.user, req.ip));
 });

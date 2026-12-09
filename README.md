@@ -95,6 +95,16 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - Migration `010_receipts.sql`: run `npm run migrate` locally, and `npm run prod:migrate` for the
   live site. No new npm packages.
 
+## Loan approval (Phase 12)
+
+- An Admin turns **"Loans need approval before release"** on or off in **Loan Settings** (it starts off).
+- While it is on, a loan registered by staff stays **Pending** until an Admin or Moderator approves it
+  on the **Loan Approvals** page or the loan page. Only then can it be released. Rejecting needs a
+  reason and cancels the loan. The person who registered a loan may approve it; the Audit Logs note
+  this (`self_approved`).
+- Approving a member's application also approves its loan.
+- Migration `011_loan_approval.sql`. No new npm packages.
+
 ## Going online (Phase 8)
 
 Step-by-step guide: **`docs/DEPLOYMENT.md`** (GitHub, Supabase, Render, Netlify, backups, go-live checklist).

@@ -99,19 +99,22 @@ const LOAN_KEYS = {
   default_interest_rate: 'default_interest_rate',
   default_interest_method: 'default_interest_method',
   max_active_loans_per_member: 'max_active_loans_per_member',
+  loan_approval_required: 'loan_approval_required',
 };
 
 async function getLoanSettings(user) {
-  const [rate, method, maxActive, history] = await Promise.all([
+  const [rate, method, maxActive, approval, history] = await Promise.all([
     settingsModel.getValue(LOAN_KEYS.default_interest_rate),
     settingsModel.getValue(LOAN_KEYS.default_interest_method),
     settingsModel.getValue(LOAN_KEYS.max_active_loans_per_member),
+    settingsModel.getValue(LOAN_KEYS.loan_approval_required),
     settingsModel.listHistory(Object.values(LOAN_KEYS)),
   ]);
   return {
     defaultInterestRate: rate,
     defaultInterestMethod: method,
     maxActiveLoansPerMember: parseInt(maxActive, 10) || 3,
+    loanApprovalRequired: approval === 'true',
     canEdit: user.role === 'admin',
     history,
   };
@@ -129,6 +132,8 @@ async function updateLoanSettings(data, actor, ip) {
       [LOAN_KEYS.default_interest_method]: data.default_interest_method,
       [LOAN_KEYS.max_active_loans_per_member]:
         data.max_active_loans_per_member !== undefined ? String(Number(data.max_active_loans_per_member)) : undefined,
+      [LOAN_KEYS.loan_approval_required]:
+        data.loan_approval_required !== undefined ? String(data.loan_approval_required === true) : undefined,
     };
     for (const [key, value] of Object.entries(wanted)) {
       if (value === undefined) continue;

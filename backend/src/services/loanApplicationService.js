@@ -150,6 +150,10 @@ async function approve(applicationId, data, actor, ip) {
       remarks: data.remarks || `From application #${applicationId}: ${application.purpose}`.slice(0, 500),
     };
     const loanId = await loanService.createLoanTx(client, loanData, actor, ip, { applicationId });
+    // With approval on, approving the application is also the approval of the loan.
+    if (await loanService.approvalRequired(client)) {
+      await loanService.approveTx(client, loanId, null, actor, ip, { fromApplication: applicationId });
+    }
     const note = data.note ? String(data.note).trim() : null;
     await applicationModel.setReviewed(client, applicationId, {
       status: 'approved', reviewedBy: actor.id, note, loanId,

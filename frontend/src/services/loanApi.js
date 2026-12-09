@@ -14,6 +14,8 @@ export const addLoanAdjustment = (id, amount, reason) =>
   api.post(`/loans/${id}/adjustments`, { amount, reason }).then((r) => r.data);
 export const voidLoanAdjustment = (adjustmentId, reason) =>
   api.post(`/loans/adjustments/${adjustmentId}/void`, { reason }).then((r) => r.data);
+export const approveLoan = (id, note) => api.post(`/loans/${id}/approve`, { note: note || undefined }).then((r) => r.data);
+export const rejectLoan = (id, reason) => api.post(`/loans/${id}/reject`, { reason }).then((r) => r.data);
 export const cancelLoan = (id, reason) => api.post(`/loans/${id}/cancel`, { reason }).then((r) => r.data);
 export const listLoanPayments = (params) => api.get('/loans/payments', { params }).then((r) => r.data);
 export const getLoanQuote = (params) => api.get('/loans/quote', { params }).then((r) => r.data);

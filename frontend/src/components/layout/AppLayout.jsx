@@ -4,6 +4,7 @@ import {
   LayoutDashboard, Users, UserPlus, UserRound, ShieldCheck, LogOut, Menu, X, Sun, Moon, KeyRound,
   ClipboardList, Receipt, SlidersHorizontal, History, PanelLeftClose, PanelLeftOpen,
   HandCoins, FilePlus2, Wallet, Inbox, Settings2, Coins, Send, FileBarChart, ScrollText, ArrowLeftRight,
+  BadgeCheck,
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
@@ -44,6 +45,7 @@ const NAV_SECTIONS = [
       { to: '/loans', label: 'All Loans', icon: Wallet, end: true },
       { to: '/loans/new', label: 'Register Loan', icon: FilePlus2 },
       { to: '/loans/applications', label: 'Loan Applications', icon: Inbox },
+      { to: '/loans/approvals', label: 'Loan Approvals', icon: BadgeCheck },
       { to: '/loans/payments', label: 'Loan Payments', icon: HandCoins },
       { to: '/loans/settings', label: 'Loan Settings', icon: Settings2 },
     ],
