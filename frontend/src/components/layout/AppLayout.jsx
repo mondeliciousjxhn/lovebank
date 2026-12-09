@@ -1,0 +1,271 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
+import {
+  LayoutDashboard, Users, UserPlus, UserRound, ShieldCheck, LogOut, Menu, X, Sun, Moon, KeyRound,
+  ClipboardList, Receipt, SlidersHorizontal, History, PanelLeftClose, PanelLeftOpen,
+  HandCoins, FilePlus2, Wallet, Inbox, Settings2, Coins, Send, FileBarChart, ScrollText, ArrowLeftRight,
+} from 'lucide-react';
+import useAuth from '../../hooks/useAuth';
+import useTheme from '../../hooks/useTheme';
+import useIdleLogout from '../../hooks/useIdleLogout';
+import useResponsiveTables from '../../hooks/useResponsiveTables';
+import Logo, { Emblem } from '../brand/Logo.jsx';
+
+const IDLE_MINUTES = 30;
+const COLLAPSE_KEY = 'amity_sidebar_collapsed';
+
+// Sidebar sections. A section only appears for the roles listed in "roles".
+const NAV_SECTIONS = [
+  {
+    roles: ['admin', 'moderator', 'member'],
+    items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }],
+  },
+  {
+    heading: 'Members',
+    roles: ['admin', 'moderator'],
+    items: [
+      { to: '/members', label: 'All Members', icon: Users, end: true },
+      { to: '/members/new', label: 'Register Member', icon: UserPlus },
+    ],
+  },
+  {
+    heading: 'Contributions',
+    roles: ['admin', 'moderator'],
+    items: [
+      { to: '/contributions', label: 'Contribution Monitoring', icon: ClipboardList, end: true },
+      { to: '/contributions/records', label: 'Contribution Records', icon: Receipt },
+      { to: '/contributions/settings', label: 'Contribution Settings', icon: SlidersHorizontal },
+    ],
+  },
+  {
+    heading: 'Loans',
+    roles: ['admin', 'moderator'],
+    items: [
+      { to: '/loans', label: 'All Loans', icon: Wallet, end: true },
+      { to: '/loans/new', label: 'Register Loan', icon: FilePlus2 },
+      { to: '/loans/applications', label: 'Loan Applications', icon: Inbox },
+      { to: '/loans/payments', label: 'Loan Payments', icon: HandCoins },
+      { to: '/loans/settings', label: 'Loan Settings', icon: Settings2 },
+    ],
+  },
+  {
+    heading: 'Reports',
+    roles: ['admin', 'moderator'],
+    items: [
+      { to: '/reports', label: 'Reports', icon: FileBarChart },
+      { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText },
+    ],
+  },
+  {
+    heading: 'My Contributions',
+    roles: ['member'],
+    items: [
+      { to: '/my/contributions', label: 'Contribution Monitoring', icon: ClipboardList, end: true },
+      { to: '/my/contributions/history', label: 'Contribution History', icon: History },
+    ],
+  },
+  {
+    heading: 'My Loans',
+    roles: ['member'],
+    items: [
+      { to: '/my/loans', label: 'My Loans', icon: Wallet, end: true },
+      { to: '/my/loans/apply', label: 'Apply for a Loan', icon: Send },
+    ],
+  },
+  {
+    heading: 'My Account',
+    roles: ['member'],
+    items: [
+      { to: '/my/transactions', label: 'My Transactions', icon: ArrowLeftRight },
+      { to: '/profile', label: 'My Profile', icon: UserRound },
+    ],
+  },
+  {
+    heading: 'Administration',
+    roles: ['admin'],
+    items: [
+      { to: '/settings/users', label: 'User Accounts', icon: ShieldCheck },
+      { to: '/cash', label: 'Cash Ledger', icon: Coins },
+    ],
+  },
+];
+
+const ROLE_LABELS = { admin: 'Admin', moderator: 'Moderator', member: 'Member' };
+
+// The section heading of the page that is open, shown in the top bar ("Loans", "Reports"...).
+function currentSection(sections, pathname) {
+  let best = null;
+  for (const section of sections) {
+    for (const item of section.items) {
+      const match = item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+      if (match && (!best || item.to.length > best.item.to.length)) best = { section, item };
+    }
+  }
+  return best ? best.section.heading || best.item.label : '';
+}
+
+function SidebarContent({ sections, collapsed, onNavigate, user }) {
+  const linkClass = ({ isActive }) =>
+    `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 ${
+      collapsed ? 'lg:justify-center lg:px-0' : ''
+    } ${
+      isActive
+        ? 'bg-white/[0.09] text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-gold-300 before:content-[""]'
+        : 'text-brand-100/75 hover:bg-white/[0.05] hover:text-white'
+    }`;
+
+  return (
+    <nav className="space-y-6" aria-label="Main">
+      {sections.map((section, index) => (
+        <div key={section.heading || index} className="space-y-0.5">
+          {section.heading && (
+            <p className={`px-3 pb-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold-300/70 ${collapsed ? 'lg:sr-only' : ''}`}>
+              {section.heading}
+            </p>
+          )}
+          {section.items.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={linkClass} onClick={onNavigate} title={collapsed ? label : undefined}>
+              {({ isActive }) => (
+                <>
+                  <Icon className={`h-[1.15rem] w-[1.15rem] shrink-0 transition ${isActive ? 'text-gold-300' : 'text-brand-200/70 group-hover:text-brand-100'}`} strokeWidth={1.8} />
+                  <span className={collapsed ? 'lg:sr-only' : ''}>{label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      ))}
+      <span className="sr-only">Signed in as {user.username}</span>
+    </nav>
+  );
+}
+
+export default function AppLayout() {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const location = useLocation();
+  const mainRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
+  const signOutIdle = useCallback(
+    () => logout(`You were signed out after ${IDLE_MINUTES} minutes without activity.`),
+    [logout]
+  );
+  useIdleLogout(signOutIdle, IDLE_MINUTES);
+  useResponsiveTables(mainRef);
+
+  useEffect(() => {
+    localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+  }, [collapsed]);
+
+  // Mobile drawer: close with Escape, and keep the page behind it still
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [open]);
+
+  const sections = NAV_SECTIONS.filter((section) => section.roles.includes(user.role));
+  const sectionTitle = currentSection(sections, location.pathname);
+  const initials = (user.username || '?').slice(0, 2).toUpperCase();
+  const iconButton =
+    'inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-brand-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white';
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-brand-800">
+        Skip to content
+      </a>
+      {open && (
+        <div className="av-backdrop fixed inset-0 z-30 bg-brand-950/60 lg:hidden" onClick={() => setOpen(false)} />
+      )}
+
+      <aside
+        className={`av-lattice fixed inset-y-0 left-0 z-40 flex w-[17rem] flex-col border-r border-white/5 text-white transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 ${
+          open ? 'translate-x-0 shadow-xl' : '-translate-x-full'
+        } ${collapsed ? 'lg:w-[5.25rem]' : ''}`}
+      >
+        <div className={`flex h-[4.5rem] shrink-0 items-center justify-between px-5 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}>
+          <Link to="/" onClick={() => setOpen(false)} className="rounded-lg">
+            <span className={collapsed ? 'lg:hidden' : ''}><Logo tone="onDark" size="sm" /></span>
+            <span className={`hidden ${collapsed ? 'lg:inline' : ''}`}><Emblem className="h-9 w-9" title="Amity Velora" /></span>
+          </Link>
+          <button className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="mx-5 h-px bg-gradient-to-r from-gold-300/50 via-white/10 to-transparent" />
+
+        <div className="flex-1 overflow-y-auto px-3 py-5 [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]">
+          <SidebarContent sections={sections} collapsed={collapsed} onNavigate={() => setOpen(false)} user={user} />
+        </div>
+
+        <div className={`shrink-0 border-t border-white/10 p-3 ${collapsed ? 'lg:px-2' : ''}`}>
+          <div className={`flex items-center gap-3 rounded-xl px-2 py-2 ${collapsed ? 'lg:justify-center' : ''}`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-300 to-gold-500 text-xs font-bold text-brand-900" aria-hidden="true">
+              {initials}
+            </span>
+            <span className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
+              <span className="block truncate text-sm font-semibold">{user.username}</span>
+              <span className="block text-xs text-brand-100/60">{ROLE_LABELS[user.role]}</span>
+            </span>
+          </div>
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            className="mt-1 hidden w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-brand-100/70 transition hover:bg-white/[0.06] hover:text-white lg:flex"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" /> Collapse</>}
+          </button>
+        </div>
+      </aside>
+
+      <div className={`transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? 'lg:pl-[5.25rem]' : 'lg:pl-[17rem]'}`}>
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-slate-50 px-4 sm:px-6 dark:border-slate-700/70 dark:bg-slate-900">
+          <button className={`${iconButton} -ml-2 lg:hidden`} onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="truncate text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold-700 dark:text-gold-300">
+              {sectionTitle || 'Amity Velora'}
+            </p>
+            <p className="hidden truncate text-sm text-slate-500 sm:block dark:text-slate-400">
+              Welcome back, <span className="font-medium text-slate-800 dark:text-slate-100">{user.username}</span>
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+            <button onClick={toggleTheme} className={iconButton} aria-label="Toggle light and dark theme" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+            <div className="mx-1 hidden h-8 w-px bg-slate-200 sm:block dark:bg-slate-700" />
+            <div className="hidden text-right text-sm md:block">
+              <p className="font-semibold leading-tight">{user.username}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{ROLE_LABELS[user.role]}</p>
+            </div>
+            <Link to="/change-password" className={iconButton} aria-label="Change password" title="Change password">
+              <KeyRound className="h-5 w-5" />
+            </Link>
+            <button
+              onClick={logout}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-red-700 transition hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/25"
+            >
+              <LogOut className="h-4 w-4" /> <span>Logout</span>
+            </button>
+          </div>
+        </header>
+        <main id="main" ref={mainRef} className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div key={location.pathname} className="av-page">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

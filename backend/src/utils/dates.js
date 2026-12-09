@@ -1,0 +1,44 @@
+// Cutoff date helpers. All dates are plain 'YYYY-MM-DD' text (no time zones involved).
+const pad = (n) => String(n).padStart(2, '0');
+
+const lastDayOfMonth = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+// Cutoff 1 = the 15th. Cutoff 2 = the last day of the month (28, 29, 30 or 31).
+function cutoffDate(year, month, cutoffNumber) {
+  const day = cutoffNumber === 1 ? 15 : lastDayOfMonth(year, month);
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+// A cutoff opens on the 1st (for the 15th) or the 16th (for the end-of-month cutoff).
+// Records are generated when a cutoff opens, so the Head count and value saved on the
+// record are the ones in effect during that half of the month.
+function openDate(year, month, cutoffNumber) {
+  return `${year}-${pad(month)}-${cutoffNumber === 1 ? '01' : '16'}`;
+}
+
+// Every {year, month} from the month of startDate up to the month of endDate.
+function monthsBetween(startDate, endDate) {
+  const months = [];
+  let year = Number(startDate.slice(0, 4));
+  let month = Number(startDate.slice(5, 7));
+  const endYear = Number(endDate.slice(0, 4));
+  const endMonth = Number(endDate.slice(5, 7));
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    months.push({ year, month });
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  return months;
+}
+
+function isValidIsoDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+module.exports = { lastDayOfMonth, cutoffDate, openDate, monthsBetween, isValidIsoDate };

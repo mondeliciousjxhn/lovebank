@@ -1,0 +1,45 @@
+LoveBank - Phase 4 (Contribution Management): new and modified files only
+
+NEW MIGRATION: run  npm run migrate  after extracting (adds members.contribution_start_date).
+No new npm packages. No .env changes.
+
+MODIFIED (replace your existing copies)
+  backend/src/server.js
+  backend/src/models/settingsModel.js
+  backend/src/models/memberModel.js
+  backend/src/services/memberService.js
+  frontend/src/App.jsx
+  frontend/src/utils/format.js
+  frontend/src/components/layout/AppLayout.jsx
+  frontend/src/pages/members/MemberDetailsPage.jsx
+
+NEW
+  backend/src/migrations/006_contribution_start_date.sql
+  backend/src/utils/dates.js
+  backend/src/utils/money.js
+  backend/src/utils/sql.js
+  backend/src/utils/contributionStatus.js
+  backend/src/utils/dbTime.js
+  backend/src/models/cashModel.js
+  backend/src/models/contributionModel.js
+  backend/src/services/contributionGenerationService.js
+  backend/src/services/contributionService.js
+  backend/src/services/settingsService.js
+  backend/src/validators/contributionValidators.js
+  backend/src/controllers/contributionController.js
+  backend/src/controllers/settingsController.js
+  backend/src/routes/contributionRoutes.js
+  backend/src/routes/settingsRoutes.js
+  backend/src/jobs/contributionJob.js
+  frontend/src/services/contributionApi.js
+  frontend/src/services/settingsApi.js
+  frontend/src/components/contributions/RecordPaymentModal.jsx
+  frontend/src/components/contributions/VoidPaymentModal.jsx
+  frontend/src/components/contributions/MarkNoContributionModal.jsx
+  frontend/src/components/contributions/MemberContributionsPanel.jsx
+  frontend/src/pages/contributions/ContributionMonitoringPage.jsx
+  frontend/src/pages/contributions/ContributionRecordsPage.jsx
+  frontend/src/pages/contributions/ContributionDetailsPage.jsx
+  frontend/src/pages/contributions/ContributionSettingsPage.jsx
+  frontend/src/pages/contributions/MyContributionsPage.jsx
+  frontend/src/pages/contributions/MyContributionHistoryPage.jsx

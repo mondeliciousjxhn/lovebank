@@ -1,0 +1,8 @@
+# Netlify settings for the LoveBank website. In Netlify set "Base directory" to: frontend
+# (Netlify then reads this file). VITE_API_URL is set in Netlify's Environment variables, not here.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

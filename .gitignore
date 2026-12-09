@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.production.example
+# Database backups contain personal data: never commit them
+backups/
+lovebank-backup-*/
+# Delivery zips stay on your computer
+*.zip
+dist/
+build/
+*.log
+Thumbs.db

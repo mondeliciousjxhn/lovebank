@@ -1,0 +1,304 @@
+const { pool } = require('../config/db');
+const AppError = require('../utils/AppError');
+const { hashPassword } = require('../utils/password');
+const userModel = require('../models/userModel');
+const memberModel = require('../models/memberModel');
+const settingsModel = require('../models/settingsModel');
+const { logAudit } = require('./auditService');
+const { ensureGenerated } = require('./contributionGenerationService');
+
+// Empty text from a form becomes NULL in the database.
+const blankToNull = (value) => {
+  if (value === undefined || value === null) return null;
+  const trimmed = String(value).trim();
+  return trimmed === '' ? null : trimmed;
+};
+
+// The fields we store in audit logs (never passwords or hashes).
+const auditSnapshot = (m) => ({
+  member_number: m.member_number,
+  username: m.username,
+  first_name: m.first_name,
+  middle_name: m.middle_name,
+  last_name: m.last_name,
+  contact_number: m.contact_number,
+  email: m.email,
+  address: m.address,
+  number_of_heads: m.number_of_heads,
+  status: m.status,
+});
+
+// Expected contribution = Heads x fixed value per Head. Calculated in whole centavos.
+async function buildContribution(member) {
+  const headValue = (await settingsModel.getValue('head_value')) || '0';
+  const cents = Math.round(parseFloat(headValue) * 100);
+  const perCutoffCents = member.number_of_heads * cents;
+  const toPesos = (c) => (c / 100).toFixed(2);
+  return {
+    headValue: toPesos(cents),
+    heads: member.number_of_heads,
+    perCutoff: toPesos(perCutoffCents),
+    monthly: toPesos(perCutoffCents * 2),
+  };
+}
+
+// Creates the member's cutoff records right away. A failure here must not undo the registration.
+async function generateContributionsQuietly() {
+  try {
+    await ensureGenerated();
+  } catch (err) {
+    console.error('Contribution generation failed:', err.message);
+  }
+}
+
+async function withTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function listMembers(filters) {
+  const page = Math.max(parseInt(filters.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(filters.limit, 10) || 10, 1), 100);
+  const q = (filters.q || '').toString().trim().slice(0, 100);
+  const status = ['active', 'inactive'].includes(filters.status) ? filters.status : null;
+
+  const { rows, total } = await memberModel.list({
+    q,
+    status,
+    sort: filters.sort,
+    order: filters.order,
+    page,
+    limit,
+  });
+
+  return {
+    members: rows,
+    pagination: { page, limit, total, totalPages: Math.max(Math.ceil(total / limit), 1) },
+  };
+}
+
+async function getMemberDetail(id) {
+  const member = await memberModel.findById(id);
+  if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
+  const [contribution, headHistory] = await Promise.all([
+    buildContribution(member),
+    memberModel.listHeadHistory(id),
+  ]);
+  return { member, contribution, headHistory };
+}
+
+async function registerMember(data, actor, ip) {
+  if (await userModel.findByUsername(data.username)) {
+    throw new AppError('That username is already taken.', 409, 'USERNAME_TAKEN');
+  }
+  const passwordHash = await hashPassword(data.password);
+
+  const registered = await withTransaction(async (client) => {
+    const user = await userModel.createUser(
+      { username: data.username, passwordHash, role: 'member' },
+      client
+    );
+    const memberId = await memberModel.create(client, {
+      userId: user.id,
+      first_name: data.first_name,
+      middle_name: blankToNull(data.middle_name),
+      last_name: data.last_name,
+      contact_number: blankToNull(data.contact_number),
+      email: blankToNull(data.email),
+      address: blankToNull(data.address),
+      number_of_heads: data.number_of_heads,
+      registeredBy: actor.id,
+    });
+    await memberModel.insertHeadHistory(client, {
+      memberId,
+      oldHeads: null,
+      newHeads: data.number_of_heads,
+      changedBy: actor.id,
+      reason: 'Initial registration',
+    });
+    const member = await memberModel.findById(memberId, client);
+    await logAudit(
+      {
+        userId: actor.id,
+        action: 'register_member',
+        module: 'members',
+        recordId: memberId,
+        newValues: auditSnapshot(member),
+        ip,
+      },
+      client
+    );
+    return member;
+  });
+  await generateContributionsQuietly();
+  return registered;
+}
+
+// Shared by staff editing a member and a member editing their own profile.
+async function applyProfileUpdate(member, changes, actor, ip, client) {
+  const fields = {};
+  const oldValues = {};
+  const newValues = {};
+  Object.entries(changes).forEach(([key, rawValue]) => {
+    const value = ['first_name', 'last_name'].includes(key)
+      ? String(rawValue).trim()
+      : blankToNull(rawValue);
+    if ((member[key] ?? null) !== value) {
+      fields[key] = value;
+      oldValues[key] = member[key] ?? null;
+      newValues[key] = value;
+    }
+  });
+  if (Object.keys(fields).length === 0) return member;
+
+  await memberModel.update(member.id, fields, client);
+  await logAudit(
+    {
+      userId: actor.id,
+      action: 'update_member',
+      module: 'members',
+      recordId: member.id,
+      oldValues,
+      newValues,
+      ip,
+    },
+    client
+  );
+  return memberModel.findById(member.id, client);
+}
+
+async function updateMember(id, changes, actor, ip) {
+  return withTransaction(async (client) => {
+    const member = await memberModel.findById(id, client, { lock: true });
+    if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
+    return applyProfileUpdate(member, changes, actor, ip, client);
+  });
+}
+
+async function changeHeads(id, newHeads, reason, actor, ip) {
+  return withTransaction(async (client) => {
+    const member = await memberModel.findById(id, client, { lock: true });
+    if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
+    if (member.number_of_heads === newHeads) {
+      throw new AppError('The member already has that number of Heads.', 400, 'NO_CHANGE');
+    }
+    await memberModel.updateHeads(id, newHeads, client);
+    await memberModel.insertHeadHistory(client, {
+      memberId: id,
+      oldHeads: member.number_of_heads,
+      newHeads,
+      changedBy: actor.id,
+      reason: blankToNull(reason),
+    });
+    await logAudit(
+      {
+        userId: actor.id,
+        action: 'change_heads',
+        module: 'members',
+        recordId: id,
+        oldValues: { number_of_heads: member.number_of_heads },
+        newValues: { number_of_heads: newHeads },
+        reason: blankToNull(reason),
+        ip,
+      },
+      client
+    );
+    // Contribution records created earlier keep their own saved Head count (Phase 4),
+    // so this change only affects future cutoffs.
+    return memberModel.findById(id, client);
+  });
+}
+
+async function setStatus(id, status, actor, ip) {
+  const updated = await withTransaction(async (client) => {
+    const member = await memberModel.findById(id, client, { lock: true });
+    if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
+    if (member.status === status) {
+      throw new AppError(`The member is already ${status}.`, 400, 'NO_CHANGE');
+    }
+    await memberModel.updateStatus(id, status, client);
+    await userModel.setStatus(member.user_id, status, client); // login follows the member status
+    if (status === 'active') {
+      await memberModel.resetContributionStart(id, client); // do not bill the inactive months
+    }
+    await logAudit(
+      {
+        userId: actor.id,
+        action: status === 'active' ? 'activate_member' : 'deactivate_member',
+        module: 'members',
+        recordId: id,
+        oldValues: { status: member.status },
+        newValues: { status },
+        ip,
+      },
+      client
+    );
+    return memberModel.findById(id, client);
+  });
+  if (status === 'active') await generateContributionsQuietly();
+  return updated;
+}
+
+async function resetPassword(id, password, actor, ip) {
+  const member = await memberModel.findById(id);
+  if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
+  const passwordHash = await hashPassword(password);
+  await withTransaction(async (client) => {
+    await userModel.resetPassword(member.user_id, passwordHash, client);
+    await logAudit(
+      {
+        userId: actor.id,
+        action: 'reset_member_password',
+        module: 'members',
+        recordId: id,
+        newValues: { username: member.username },
+        ip,
+      },
+      client
+    );
+  });
+}
+
+// ---- A member viewing or editing their OWN profile (id always comes from the login token) ----
+
+async function getOwnProfile(userId) {
+  const member = await memberModel.findByUserId(userId);
+  if (!member) throw new AppError('Member profile not found.', 404, 'NOT_FOUND');
+  const contribution = await buildContribution(member);
+  return { member, contribution };
+}
+
+async function updateOwnProfile(userId, changes, ip) {
+  return withTransaction(async (client) => {
+    const member = await memberModel.findByUserId(userId, client, { lock: true });
+    if (!member) throw new AppError('Member profile not found.', 404, 'NOT_FOUND');
+    // Members may only change these three fields.
+    const allowed = {};
+    ['contact_number', 'email', 'address'].forEach((key) => {
+      if (changes[key] !== undefined) allowed[key] = changes[key];
+    });
+    return applyProfileUpdate(member, allowed, { id: userId }, ip, client);
+  });
+}
+
+module.exports = {
+  listMembers,
+  getMemberDetail,
+  registerMember,
+  updateMember,
+  changeHeads,
+  setStatus,
+  resetPassword,
+  getOwnProfile,
+  updateOwnProfile,
+};

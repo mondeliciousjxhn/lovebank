@@ -1,0 +1,25 @@
+{
+  "name": "lovebank",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LoveBank - Personal & Cooperative Contribution and Loan Management System",
+  "scripts": {
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "install:all": "npm install && cd backend && npm install && cd .. && cd frontend && npm install",
+    "migrate": "npm run migrate --prefix backend",
+    "smoke:live": "node backend/scripts/smokeLive.js",
+    "backup": "npm run backup --prefix backend",
+    "prod:migrate": "npm run prod:migrate --prefix backend",
+    "prod:seed-admin": "npm run prod:seed-admin --prefix backend --",
+    "prod:backup": "npm run prod:backup --prefix backend",
+    "prod:restore": "npm run prod:restore --prefix backend --"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

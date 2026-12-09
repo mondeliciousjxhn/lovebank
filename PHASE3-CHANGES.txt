@@ -1,0 +1,33 @@
+LoveBank - Phase 3 (Member Management): new and modified files only
+
+MODIFIED (replace your existing copies)
+  backend/src/config/db.js
+  backend/src/models/userModel.js
+  backend/src/server.js
+  frontend/src/App.jsx
+  frontend/src/components/layout/AppLayout.jsx
+
+NEW
+  backend/src/models/memberModel.js
+  backend/src/models/settingsModel.js
+  backend/src/services/memberService.js
+  backend/src/validators/memberValidators.js
+  backend/src/controllers/memberController.js
+  backend/src/routes/memberRoutes.js
+  frontend/src/utils/format.js
+  frontend/src/utils/password.js
+  frontend/src/services/memberApi.js
+  frontend/src/components/common/Modal.jsx
+  frontend/src/components/common/ConfirmDialog.jsx
+  frontend/src/components/common/StatusBadge.jsx
+  frontend/src/components/common/Pagination.jsx
+  frontend/src/components/members/ContributionSummary.jsx
+  frontend/src/components/members/EditMemberModal.jsx
+  frontend/src/components/members/ChangeHeadsModal.jsx
+  frontend/src/components/members/ResetPasswordModal.jsx
+  frontend/src/pages/members/MembersListPage.jsx
+  frontend/src/pages/members/RegisterMemberPage.jsx
+  frontend/src/pages/members/MemberDetailsPage.jsx
+  frontend/src/pages/members/MyProfilePage.jsx
+
+No new packages and no new database migrations. No .env changes.

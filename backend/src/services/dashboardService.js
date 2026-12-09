@@ -1,0 +1,136 @@
+const AppError = require('../utils/AppError');
+const { getToday } = require('../utils/dbTime');
+const { toCents, fromCents } = require('../utils/money');
+const { cutoffDate, lastDayOfMonth } = require('../utils/dates');
+const dashboardModel = require('../models/dashboardModel');
+const memberModel = require('../models/memberModel');
+const settingsModel = require('../models/settingsModel');
+const loanService = require('./loanService');
+const { ensureGenerated } = require('./contributionGenerationService');
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// First and last day of the Manila month that contains `today`.
+function monthRange(today) {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  return {
+    monthStart: `${year}-${pad(month)}-01`,
+    monthEnd: `${year}-${pad(month)}-${pad(lastDayOfMonth(year, month))}`,
+  };
+}
+
+// The next contribution cutoff on or after today: the 15th, or the last day of the month.
+function nextCutoff(today) {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  const first = cutoffDate(year, month, 1);
+  if (today <= first) return { date: first, cutoffNumber: 1 };
+  return { date: cutoffDate(year, month, 2), cutoffNumber: 2 };
+}
+
+// Money fields as 2-decimal strings everywhere.
+const money = (value) => fromCents(toCents(value));
+const moneyFields = (row, fields) => {
+  const out = { ...row };
+  fields.forEach((f) => { out[f] = money(row[f]); });
+  return out;
+};
+
+async function staff() {
+  await Promise.all([ensureGenerated(), loanService.ensureLoanStatuses()]);
+  const today = await getToday();
+  const range = monthRange(today);
+  const [cards, trends, performance, contributionStatus, loanStatus, recent] = await Promise.all([
+    dashboardModel.staffCards(range),
+    dashboardModel.monthlyTrends(today),
+    dashboardModel.collectionPerformance(today),
+    dashboardModel.contributionStatusBreakdown(today),
+    dashboardModel.loanStatusBreakdown(),
+    dashboardModel.recentActivity(),
+  ]);
+  return {
+    today,
+    month: range,
+    cards: moneyFields(cards, [
+      'contributions_collected', 'loans_released', 'outstanding_loans', 'repayments_collected',
+      'cash_balance', 'contributions_this_month', 'loans_released_this_month',
+    ]),
+    charts: {
+      monthly: trends.map((r) => moneyFields(r, ['contributions', 'loan_releases', 'loan_repayments'])),
+      collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),
+      contributionStatus,
+      loanStatus,
+    },
+    recent,
+  };
+}
+
+async function member(userId) {
+  const profile = await memberModel.findByUserId(userId);
+  if (!profile) throw new AppError('Member profile not found.', 404, 'NOT_FOUND');
+  await Promise.all([ensureGenerated(), loanService.ensureLoanStatuses()]);
+  const today = await getToday();
+  const range = monthRange(today);
+  const headValue = (await settingsModel.getValue('head_value')) || '0';
+  const perCutoffCents = profile.number_of_heads * toCents(headValue);
+
+  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds] = await Promise.all([
+    dashboardModel.memberCards(profile.id, range),
+    dashboardModel.memberMonthlyContributions(profile.id, today),
+    dashboardModel.collectionPerformance(today, profile.id),
+    dashboardModel.contributionStatusBreakdown(today, profile.id),
+    dashboardModel.memberLoanBalanceHistory(profile.id, today),
+    dashboardModel.memberActiveLoanIds(profile.id),
+  ]);
+
+  const cutoff = nextCutoff(today);
+  const cutoffRecord = await dashboardModel.memberCutoffOn(profile.id, cutoff.date);
+
+  // Earliest unpaid instalment across the member's active loans.
+  let nextInstallment = null;
+  for (const id of loanIds) {
+    const detail = await loanService.getDetail(id, { memberId: profile.id, includeLedger: false });
+    const due = detail.schedule.nextDue;
+    if (due && (!nextInstallment || due.due_date < nextInstallment.due_date)) {
+      nextInstallment = { ...due, loan_id: id, loan_reference: detail.loan.loan_reference };
+    }
+  }
+
+  return {
+    today,
+    member: {
+      id: profile.id,
+      member_number: profile.member_number,
+      first_name: profile.first_name,
+      middle_name: profile.middle_name,
+      last_name: profile.last_name,
+      number_of_heads: profile.number_of_heads,
+      status: profile.status,
+    },
+    contribution: {
+      headValue: money(headValue),
+      perCutoff: fromCents(perCutoffCents),
+      monthly: fromCents(perCutoffCents * 2),
+    },
+    cards: moneyFields(cards, [
+      'total_contributed', 'contributed_this_month', 'total_loan_received', 'total_loan_paid', 'outstanding_balance',
+    ]),
+    nextCutoff: {
+      date: cutoff.date,
+      cutoff_number: cutoff.cutoffNumber,
+      expected: cutoffRecord ? money(cutoffRecord.expected_amount) : fromCents(perCutoffCents),
+      paid: cutoffRecord ? money(cutoffRecord.actual_amount) : '0.00',
+      status: cutoffRecord ? cutoffRecord.status : null,
+    },
+    nextInstallment,
+    charts: {
+      monthly: monthly.map((r) => moneyFields(r, ['paid', 'expected', 'actual'])),
+      collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),
+      contributionStatus: statusBreakdown,
+      loanBalance: balanceHistory.map((r) => moneyFields(r, ['balance'])),
+    },
+  };
+}
+
+module.exports = { staff, member, monthRange, nextCutoff };
