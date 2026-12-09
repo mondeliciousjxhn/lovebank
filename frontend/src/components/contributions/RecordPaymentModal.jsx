@@ -15,7 +15,7 @@ export default function RecordPaymentModal({ contribution, onClose, onSaved }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const isLate = paymentDate > contribution.cutoff_date;
+  const isLate = paymentDate > (contribution.due_date || contribution.cutoff_date);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -83,7 +83,7 @@ export default function RecordPaymentModal({ contribution, onClose, onSaved }) {
 
         {isLate && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-            Late payment: it will be credited to the original cutoff ({formatDate(contribution.cutoff_date)}).
+            Late payment (due {formatDate(contribution.due_date || contribution.cutoff_date)}): it will be credited to the original cutoff ({formatDate(contribution.cutoff_date)}).
             The cutoff date does not change.
           </p>
         )}

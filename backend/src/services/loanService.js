@@ -646,6 +646,10 @@ async function voidPayment(paymentId, reason, actor, ip) {
     const loan = await loanModel.lockById(client, id);
     const payment = await loanModel.lockPayment(client, paymentId);
     if (payment.is_void) throw new AppError('This payment has already been voided.', 409, 'ALREADY_VOID');
+    // A loan balance settled from a year-end payout stays settled (it is part of a closed cycle).
+    if (payment.payment_method === 'payout_deduction') {
+      throw new AppError('This payment was deducted from a year-end payout and cannot be voided.', 409, 'PAYOUT_DEDUCTION');
+    }
 
     const today = await getToday(client);
     await loanModel.voidPayment(client, paymentId, { voidedBy: actor.id, reason });
@@ -818,6 +822,8 @@ async function cancelLoan(loanId, reason, actor, ip) {
 
 module.exports = {
   PAYMENT_METHODS,
+  loanPosition,
+  recalcStatus,
   INTEREST_METHODS,
   MAX_TERM_MONTHS,
   getLoanDefaults,

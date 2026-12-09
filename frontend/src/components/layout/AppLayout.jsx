@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, UserPlus, UserRound, ShieldCheck, LogOut, Menu, X, Sun, Moon, KeyRound,
   ClipboardList, Receipt, SlidersHorizontal, History, PanelLeftClose, PanelLeftOpen,
   HandCoins, FilePlus2, Wallet, Inbox, Settings2, Coins, Send, FileBarChart, ScrollText, ArrowLeftRight,
-  BadgeCheck,
+  BadgeCheck, Gift,
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
@@ -55,6 +55,7 @@ const NAV_SECTIONS = [
     roles: ['admin', 'moderator'],
     items: [
       { to: '/reports', label: 'Reports', icon: FileBarChart },
+      { to: '/cycles/payout', label: 'Year-end Payout', icon: Gift },
       { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText },
     ],
   },

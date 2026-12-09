@@ -26,6 +26,7 @@ import LoanDetailsPage from './pages/loans/LoanDetailsPage.jsx';
 import LoanPaymentsPage from './pages/loans/LoanPaymentsPage.jsx';
 import LoanApplicationsPage from './pages/loans/LoanApplicationsPage.jsx';
 import LoanApprovalsPage from './pages/loans/LoanApprovalsPage.jsx';
+import YearEndPayoutPage from './pages/cycles/YearEndPayoutPage.jsx';
 import LoanSettingsPage from './pages/loans/LoanSettingsPage.jsx';
 import MyLoansPage from './pages/loans/MyLoansPage.jsx';
 import ApplyLoanPage from './pages/loans/ApplyLoanPage.jsx';
@@ -67,6 +68,7 @@ export default function App() {
                 <Route path="/loans/payments" element={<LoanPaymentsPage />} />
                 <Route path="/loans/applications" element={<LoanApplicationsPage />} />
                 <Route path="/loans/approvals" element={<LoanApprovalsPage />} />
+                <Route path="/cycles/payout" element={<YearEndPayoutPage />} />
                 <Route path="/loans/settings" element={<LoanSettingsPage />} />
                 <Route path="/loans/:id" element={<LoanDetailsPage />} />
                 <Route path="/reports" element={lazyPage(ReportsPage)} />

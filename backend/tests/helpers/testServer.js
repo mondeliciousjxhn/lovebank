@@ -56,6 +56,12 @@ async function resetDatabase() {
   await admin.query(`CREATE DATABASE ${TEST_DB}`);
   await admin.end();
   execFileSync(process.execPath, ['src/utils/migrate.js'], { cwd: BACKEND_DIR, env: childEnv(), stdio: 'pipe' });
+  // The tests run with today's real dates, which can be before the first real cycle (2027).
+  // Let contribution records start from any year in the test database.
+  const db = new Client(connection(TEST_DB));
+  await db.connect();
+  await db.query("UPDATE system_settings SET setting_value = '2000' WHERE setting_key = 'cycle_start_year'");
+  await db.end();
 }
 
 function seedUser(username, password, role) {

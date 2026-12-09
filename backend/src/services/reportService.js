@@ -144,7 +144,7 @@ const REPORTS = {
     async build(f) {
       const rows = await reportModel.latePayments(f, LIMIT);
       return [section('Late payments', [
-        col('payment_date', 'Paid on', 'date'), col('cutoff_date', 'Cutoff', 'date'), col('days_late', 'Days late', 'int'),
+        col('payment_date', 'Paid on', 'date'), col('cutoff_date', 'Due', 'date'), col('days_late', 'Days late', 'int'),
         ...MEMBER_COLS, col('amount', 'Amount', 'money'), col('method', 'Method'),
       ], rows.map((r) => ({ ...r, amount: money(r.amount), method: L.method(r.payment_method) })), { sum: ['amount'] })];
     },
@@ -345,6 +345,7 @@ const LEDGER_TYPES = [
   { type: 'manual_in', label: 'Manual cash in', sign: 1 },
   { type: 'loan_release_out', label: 'Loans released', sign: -1 },
   { type: 'manual_out', label: 'Manual cash out', sign: -1 },
+  { type: 'payout_out', label: 'Year-end payouts', sign: -1 },
 ];
 
 async function financialSummary(f) {

@@ -281,14 +281,22 @@ async function memberLoanBalanceHistory(memberId, today) {
   return rows;
 }
 
-async function memberCutoffOn(memberId, cutoffDate) {
+// Everything the member must pay by one due date. On 30 November that is three cutoffs
+// (November's second and both of December's).
+async function memberCutoffOn(memberId, dueDate) {
   const { rows } = await pool.query(
-    `SELECT c.id, c.expected_amount, c.actual_amount, c.status
+    `SELECT COUNT(*)::int AS cutoffs, SUM(c.expected_amount) AS expected_amount,
+            SUM(c.actual_amount) AS actual_amount,
+            CASE WHEN COUNT(*) = 1 THEN MIN(c.status)
+                 WHEN SUM(c.actual_amount) >= SUM(c.expected_amount) THEN 'paid'
+                 WHEN SUM(c.actual_amount) > 0 THEN 'partial'
+                 WHEN BOOL_AND(c.status = 'no_contribution') THEN 'no_contribution'
+                 ELSE 'pending' END AS status
        FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
-      WHERE c.member_id = $1 AND p.cutoff_date = $2`,
-    [memberId, cutoffDate]
+      WHERE c.member_id = $1 AND p.due_date = $2`,
+    [memberId, dueDate]
   );
-  return rows[0] || null;
+  return rows[0].cutoffs > 0 ? rows[0] : null;
 }
 
 async function memberActiveLoanIds(memberId) {

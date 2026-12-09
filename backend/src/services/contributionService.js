@@ -9,6 +9,7 @@ const memberModel = require('../models/memberModel');
 const cashModel = require('../models/cashModel');
 const { logAudit } = require('./auditService');
 const { ensureGenerated } = require('./contributionGenerationService');
+const { assertCycleOpen } = require('./cycleGuard');
 
 const PAYMENT_METHODS = ['cash', 'gcash', 'maya', 'bank_transfer', 'other'];
 const STATUSES = ['paid', 'partial', 'pending', 'no_contribution'];
@@ -126,7 +127,7 @@ async function recompute(client, contributionId, actorId, today, { remarks } = {
   const status = deriveStatus({
     expectedCents: toCents(c.expected_amount),
     paidCents,
-    cutoffDate: c.cutoff_date,
+    cutoffDate: c.due_date,
     today,
     markedNoContribution: overridden,
   });
@@ -145,6 +146,7 @@ async function recordPayment(contributionId, data, actor, ip) {
   const id = await withTransaction(async (client) => {
     const c = await contributionModel.lockById(client, contributionId);
     if (!c) throw new AppError('Contribution record not found.', 404, 'NOT_FOUND');
+    await assertCycleOpen(client, c.year);
 
     const today = await getToday(client);
     if (data.payment_date > today) {
@@ -249,6 +251,7 @@ async function voidPayment(paymentId, reason, actor, ip) {
 
     // Lock the contribution first (same order as recording a payment), then the payment.
     const c = await contributionModel.lockById(client, found.contribution_id);
+    await assertCycleOpen(client, c.year);
     const payment = await contributionModel.lockPayment(client, paymentId);
     if (payment.is_void) {
       throw new AppError('This payment has already been voided.', 409, 'ALREADY_VOID');
@@ -303,6 +306,7 @@ async function markNoContribution(contributionId, remarks, actor, ip) {
   await withTransaction(async (client) => {
     const c = await contributionModel.lockById(client, contributionId);
     if (!c) throw new AppError('Contribution record not found.', 404, 'NOT_FOUND');
+    await assertCycleOpen(client, c.year);
     const paidCents = toCents(await contributionModel.paidTotal(client, contributionId));
     if (paidCents > 0) {
       throw new AppError(
@@ -342,6 +346,7 @@ async function clearNoContributionMark(contributionId, actor, ip) {
   await withTransaction(async (client) => {
     const c = await contributionModel.lockById(client, contributionId);
     if (!c) throw new AppError('Contribution record not found.', 404, 'NOT_FOUND');
+    await assertCycleOpen(client, c.year);
     if (!c.status_overridden) {
       throw new AppError('This cutoff is not marked as No Contribution.', 400, 'NOT_MARKED');
     }
@@ -349,7 +354,7 @@ async function clearNoContributionMark(contributionId, actor, ip) {
     const status = deriveStatus({
       expectedCents: toCents(c.expected_amount),
       paidCents: 0,
-      cutoffDate: c.cutoff_date,
+      cutoffDate: c.due_date,
       today,
       markedNoContribution: false,
     });

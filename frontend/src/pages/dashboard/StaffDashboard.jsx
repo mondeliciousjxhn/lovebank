@@ -18,6 +18,7 @@ import ChartCard, { DataTable } from '../../components/charts/ChartCard.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
 import { monthLabel, shortMonth, SERIES } from '../../components/charts/chartUtils';
+import CycleFigures from '../../components/cycles/CycleFigures.jsx';
 
 const CONTRIB_ORDER = ['paid', 'partial', 'pending', 'no_contribution'];
 const LOAN_ORDER = ['pending', 'approved', 'released', 'partially_paid', 'overdue', 'fully_paid', 'cancelled'];
@@ -91,6 +92,8 @@ export default function StaffDashboard() {
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
+
+      <CycleFigures cycle={data.cycle} />
 
       <div className="space-y-4" data-testid="staff-cards">
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

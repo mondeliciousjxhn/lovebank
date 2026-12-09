@@ -105,6 +105,24 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - Approving a member's application also approves its loan.
 - Migration `011_loan_approval.sql`. No new npm packages.
 
+## Yearly cycle and year-end payout (Phase 13)
+
+- A cycle runs from **1 January to 15 December**. The first cycle is **2027** (setting `cycle_start_year`):
+  no contribution records are created for earlier cutoffs.
+- December's two cutoffs open on 16 November and are **due on 30 November**, together with the
+  30 November cutoff (three cutoffs that day). Late and "No Contribution" follow the due date.
+- Loans released from 16 December belong to the next cycle.
+- The staff dashboard shows **This cycle**: total loans of the members, total income interest, total loans &
+  interest, balance, paid total loan, cash on hand, total contributions and **dividend per head**
+  = (total contributions + total income interest) ÷ total heads.
+- **Year-end Payout** page (Reports section): from 15 December an Admin closes the cycle. Each member gets
+  contributed + interest share (total interest ÷ total heads × their heads) − what they still owe on loans.
+  The loan balance is settled from the payout (loan payment "Deducted from payout"), the net payout leaves
+  the cash ledger, and each member gets a **Payout Voucher** (`PV-YYYY-NNNNNN`). The cycle's
+  contributions are then locked. A wrong voucher can be voided (the cash goes back; the loan settlement stays).
+- Members see their estimate and past vouchers on their dashboard.
+- Migration `012_cycles.sql`. No new npm packages.
+
 ## Going online (Phase 8)
 
 Step-by-step guide: **`docs/DEPLOYMENT.md`** (GitHub, Supabase, Render, Netlify, backups, go-live checklist).

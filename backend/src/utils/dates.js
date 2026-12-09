@@ -12,8 +12,28 @@ function cutoffDate(year, month, cutoffNumber) {
 // A cutoff opens on the 1st (for the 15th) or the 16th (for the end-of-month cutoff).
 // Records are generated when a cutoff opens, so the Head count and value saved on the
 // record are the ones in effect during that half of the month.
+// December's two cutoffs are collected with the 30 November cutoff, so they open on 16 November.
 function openDate(year, month, cutoffNumber) {
+  if (month === 12) return `${year}-11-16`;
   return `${year}-${pad(month)}-${cutoffNumber === 1 ? '01' : '16'}`;
+}
+
+// The day a cutoff must be paid by: its cutoff date, except December's two cutoffs, which are
+// due on 30 November (three cutoffs are due that day).
+function dueDate(year, month, cutoffNumber) {
+  if (month === 12) return `${year}-11-30`;
+  return cutoffDate(year, month, cutoffNumber);
+}
+
+// The cycle that contains a date: 1 January to 15 December. 16-31 December belongs to the
+// next year's cycle.
+function cycleYearOf(date) {
+  const year = Number(date.slice(0, 4));
+  return date.slice(5) > '12-15' ? year + 1 : year;
+}
+
+function cycleRange(cycleYear) {
+  return { start: `${cycleYear}-01-01`, end: `${cycleYear}-12-15` };
 }
 
 // Every {year, month} from the month of startDate up to the month of endDate.
@@ -41,4 +61,6 @@ function isValidIsoDate(value) {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
-module.exports = { lastDayOfMonth, cutoffDate, openDate, monthsBetween, isValidIsoDate };
+module.exports = {
+  lastDayOfMonth, cutoffDate, openDate, dueDate, cycleYearOf, cycleRange, monthsBetween, isValidIsoDate,
+};

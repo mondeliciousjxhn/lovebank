@@ -18,6 +18,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const auditRoutes = require('./routes/auditRoutes');
 const receiptRoutes = require('./routes/receiptRoutes');
 const statementRoutes = require('./routes/statementRoutes');
+const cycleRoutes = require('./routes/cycleRoutes');
 const { startContributionJob } = require('./jobs/contributionJob');
 const { startLoanJob } = require('./jobs/loanJob');
 
@@ -89,6 +90,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.use('/api/statements', statementRoutes);
+app.use('/api/cycles', cycleRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

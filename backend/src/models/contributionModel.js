@@ -15,10 +15,10 @@ const SELECT_FIELDS = `
   (c.expected_amount - c.actual_amount) AS balance,
   c.status, c.status_overridden, c.last_payment_date, c.remarks, c.created_at, c.updated_at,
   m.member_number, m.first_name, m.middle_name, m.last_name, m.status AS member_status,
-  p.year, p.month, p.cutoff_number, p.cutoff_date,
+  p.year, p.month, p.cutoff_number, p.cutoff_date, p.due_date,
   EXISTS (
     SELECT 1 FROM contribution_payments cp
-     WHERE cp.contribution_id = c.id AND cp.is_void = FALSE AND cp.payment_date > p.cutoff_date
+     WHERE cp.contribution_id = c.id AND cp.is_void = FALSE AND cp.payment_date > p.due_date
   ) AS paid_late
 `;
 
@@ -108,7 +108,7 @@ async function findById(id, client) {
 async function lockById(client, id) {
   const { rows } = await client.query(
     `SELECT c.id, c.member_id, c.expected_amount, c.status, c.status_overridden, c.remarks,
-            p.cutoff_date, m.member_number
+            p.cutoff_date, p.due_date, p.year, m.member_number
        FROM contributions c
        JOIN contribution_periods p ON p.id = c.contribution_period_id
        JOIN members m ON m.id = c.member_id
@@ -214,8 +214,8 @@ const PAYMENT_SELECT = `
   u.username AS recorded_by_username, vu.username AS voided_by_username,
   c.member_id, c.number_of_heads_snapshot, c.expected_amount, c.status AS contribution_status,
   m.member_number, m.first_name, m.middle_name, m.last_name,
-  p.year, p.month, p.cutoff_number, p.cutoff_date,
-  (cp.payment_date > p.cutoff_date) AS is_late,
+  p.year, p.month, p.cutoff_number, p.cutoff_date, p.due_date,
+  (cp.payment_date > p.due_date) AS is_late,
   rc.receipt_number
 `;
 
@@ -297,7 +297,7 @@ async function findPaymentById(id, client) {
 
 async function listPeriods() {
   const { rows } = await pool.query(
-    `SELECT id, year, month, cutoff_number, cutoff_date
+    `SELECT id, year, month, cutoff_number, cutoff_date, due_date
        FROM contribution_periods
       ORDER BY cutoff_date DESC`
   );

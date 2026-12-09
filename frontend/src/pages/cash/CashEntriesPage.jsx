@@ -16,6 +16,7 @@ const TYPE_LABELS = {
   loan_release_out: 'Loans released',
   manual_in: 'Manual cash in',
   manual_out: 'Manual cash out',
+  payout_out: 'Year-end payout',
 };
 
 export default function CashEntriesPage() {

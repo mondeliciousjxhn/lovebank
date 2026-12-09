@@ -7,6 +7,7 @@ const memberModel = require('../models/memberModel');
 const settingsModel = require('../models/settingsModel');
 const loanService = require('./loanService');
 const { ensureGenerated } = require('./contributionGenerationService');
+const cycleService = require('./cycleService');
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -20,10 +21,13 @@ function monthRange(today) {
   };
 }
 
-// The next contribution cutoff on or after today: the 15th, or the last day of the month.
+// The next contribution due date on or after today: the 15th, or the last day of the month.
+// December's cutoffs are due with the 30 November cutoff (three cutoffs that day), so in
+// December the next due date is 15 January.
 function nextCutoff(today) {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
+  if (month === 12) return { date: cutoffDate(year + 1, 1, 1), cutoffNumber: 1 };
   const first = cutoffDate(year, month, 1);
   if (today <= first) return { date: first, cutoffNumber: 1 };
   return { date: cutoffDate(year, month, 2), cutoffNumber: 2 };
@@ -41,17 +45,19 @@ async function staff() {
   await Promise.all([ensureGenerated(), loanService.ensureLoanStatuses()]);
   const today = await getToday();
   const range = monthRange(today);
-  const [cards, trends, performance, contributionStatus, loanStatus, recent] = await Promise.all([
+  const [cards, trends, performance, contributionStatus, loanStatus, recent, cycle] = await Promise.all([
     dashboardModel.staffCards(range),
     dashboardModel.monthlyTrends(today),
     dashboardModel.collectionPerformance(today),
     dashboardModel.contributionStatusBreakdown(today),
     dashboardModel.loanStatusBreakdown(),
     dashboardModel.recentActivity(),
+    cycleService.summary(),
   ]);
   return {
     today,
     month: range,
+    cycle,
     cards: moneyFields(cards, [
       'contributions_collected', 'loans_released', 'outstanding_loans', 'repayments_collected',
       'cash_balance', 'contributions_this_month', 'loans_released_this_month',
@@ -75,17 +81,19 @@ async function member(userId) {
   const headValue = (await settingsModel.getValue('head_value')) || '0';
   const perCutoffCents = profile.number_of_heads * toCents(headValue);
 
-  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds] = await Promise.all([
+  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds, cycle] = await Promise.all([
     dashboardModel.memberCards(profile.id, range),
     dashboardModel.memberMonthlyContributions(profile.id, today),
     dashboardModel.collectionPerformance(today, profile.id),
     dashboardModel.contributionStatusBreakdown(today, profile.id),
     dashboardModel.memberLoanBalanceHistory(profile.id, today),
     dashboardModel.memberActiveLoanIds(profile.id),
+    cycleService.forMember(profile.id),
   ]);
 
   const cutoff = nextCutoff(today);
   const cutoffRecord = await dashboardModel.memberCutoffOn(profile.id, cutoff.date);
+  const cutoffsDue = cutoff.date.slice(5) === '11-30' ? 3 : 1;
 
   // Earliest unpaid instalment across the member's active loans.
   let nextInstallment = null;
@@ -119,11 +127,13 @@ async function member(userId) {
     nextCutoff: {
       date: cutoff.date,
       cutoff_number: cutoff.cutoffNumber,
-      expected: cutoffRecord ? money(cutoffRecord.expected_amount) : fromCents(perCutoffCents),
+      cutoffs_due: cutoffRecord ? cutoffRecord.cutoffs : cutoffsDue,
+      expected: cutoffRecord ? money(cutoffRecord.expected_amount) : fromCents(perCutoffCents * cutoffsDue),
       paid: cutoffRecord ? money(cutoffRecord.actual_amount) : '0.00',
       status: cutoffRecord ? cutoffRecord.status : null,
     },
     nextInstallment,
+    cycle,
     charts: {
       monthly: monthly.map((r) => moneyFields(r, ['paid', 'expected', 'actual'])),
       collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),

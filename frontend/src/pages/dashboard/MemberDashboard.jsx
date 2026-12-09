@@ -13,6 +13,7 @@ import ChartCard, { DataTable } from '../../components/charts/ChartCard.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
 import { monthLabel, shortMonth, SERIES } from '../../components/charts/chartUtils';
+import MemberCycleCard from '../../components/cycles/MemberCycleCard.jsx';
 
 const pesoCol = (key, label) => ({ key, label, right: true, format: formatPeso });
 
@@ -77,6 +78,11 @@ export default function MemberDashboard() {
               <p className="mt-1 font-semibold text-slate-900 dark:text-white">
                 {formatDate(nextCutoff.date)} ({CUTOFF_LABELS[nextCutoff.cutoff_number]}) · <span className="tabular">{formatPeso(nextCutoff.expected)}</span>
               </p>
+              {nextCutoff.cutoffs_due > 1 && (
+                <p className="mt-0.5 text-xs font-medium text-gold-700 dark:text-gold-300" data-testid="three-cutoffs">
+                  {nextCutoff.cutoffs_due} cutoffs due that day: this one and both December cutoffs.
+                </p>
+              )}
               <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                 {nextCutoff.status === 'paid' ? 'Already fully paid. Thank you!'
                   : Number(nextCutoff.paid) > 0 ? `Paid ${formatPeso(nextCutoff.paid)} so far, ${formatPeso(remaining)} to go.`
@@ -107,6 +113,8 @@ export default function MemberDashboard() {
             </div>
           </div>
         </div>
+
+        <MemberCycleCard cycle={data.cycle} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           <SummaryCard label="Outstanding Loan Balance" value={formatPeso(c.outstanding_balance)} icon={Wallet} to="/my/loans"

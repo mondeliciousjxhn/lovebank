@@ -26,8 +26,11 @@ export const MONTHS = [
 
 export const CUTOFF_LABELS = { 1: '15th', 2: 'End of month' };
 
-// e.g. "Dec 15, 2026 (15th)"
-export const periodLabel = (p) => `${formatDate(p.cutoff_date)} (${CUTOFF_LABELS[p.cutoff_number]})`;
+// e.g. "Nov 15, 2027 (15th)". December's cutoffs are due on 30 November:
+// "Dec 15, 2027 (15th) · due Nov 30, 2027".
+export const periodLabel = (p) => `${formatDate(p.cutoff_date)} (${CUTOFF_LABELS[p.cutoff_number]})`
+  + (p.due_date && p.due_date !== p.cutoff_date ? ` · due ${formatDate(p.due_date)}` : '');
+
 
 export const METHOD_LABELS = {
   cash: 'Cash',
@@ -35,6 +38,7 @@ export const METHOD_LABELS = {
   maya: 'Maya',
   bank_transfer: 'Bank transfer',
   other: 'Other',
+  payout_deduction: 'Deducted from payout',
 };
 
 // Today's date in the Philippines as YYYY-MM-DD (for date inputs).

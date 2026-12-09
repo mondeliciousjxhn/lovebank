@@ -8,10 +8,13 @@ const STATUS = {
   approved: 'Approved', released: 'Released', partially_paid: 'Partially Paid', fully_paid: 'Fully Paid',
   overdue: 'Overdue', cancelled: 'Cancelled', active: 'Active', inactive: 'Inactive',
 };
-const METHODS = { cash: 'Cash', gcash: 'GCash', maya: 'Maya', bank_transfer: 'Bank transfer', other: 'Other' };
+const METHODS = {
+  cash: 'Cash', gcash: 'GCash', maya: 'Maya', bank_transfer: 'Bank transfer', other: 'Other',
+  payout_deduction: 'Deducted from payout',
+};
 const LEDGER = {
   contribution_in: 'Contribution', loan_release_out: 'Loan release', loan_repayment_in: 'Loan repayment',
-  manual_in: 'Manual cash in', manual_out: 'Manual cash out',
+  manual_in: 'Manual cash in', manual_out: 'Manual cash out', payout_out: 'Year-end payout',
 };
 
 // 'YYYY-MM-DD' -> 'Dec 15, 2026'

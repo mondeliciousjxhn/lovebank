@@ -193,9 +193,15 @@ async function main() {
   });
   await run.check('next contribution cutoff and next instalment', async () => {
     const day = Number(today.slice(8, 10));
-    if (day <= 15) assert.equal(dA.nextCutoff.date, `${today.slice(0, 7)}-15`);
+    const month = Number(today.slice(5, 7));
+    // Phase 13: in December the next due date is 15 January (December was due on 30 November).
+    if (month === 12) assert.equal(dA.nextCutoff.date, `${Number(today.slice(0, 4)) + 1}-01-15`);
+    else if (day <= 15) assert.equal(dA.nextCutoff.date, `${today.slice(0, 7)}-15`);
     else assert.equal(dA.nextCutoff.cutoff_number, 2);
-    assert.equal(dA.nextCutoff.expected, '1000.00');
+    // On 30 November three cutoffs are due together.
+    const cutoffs = dA.nextCutoff.date.endsWith('-11-30') ? 3 : 1;
+    assert.equal(dA.nextCutoff.cutoffs_due, cutoffs);
+    assert.equal(dA.nextCutoff.expected, (1000 * cutoffs).toFixed(2));
     const loan = (await memA.get(`/loans/mine/${l1.id}`)).body;
     assert.deepEqual(
       { d: dA.nextInstallment.due_date, a: dA.nextInstallment.amount },

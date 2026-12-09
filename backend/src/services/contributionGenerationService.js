@@ -1,7 +1,7 @@
 const { pool } = require('../config/db');
 const settingsModel = require('../models/settingsModel');
 const { getToday } = require('../utils/dbTime');
-const { cutoffDate, openDate, monthsBetween } = require('../utils/dates');
+const { cutoffDate, openDate, dueDate, monthsBetween } = require('../utils/dates');
 
 // Creates the cutoff periods and one contribution record per active member per cutoff.
 // It is safe to run as often as you like: records that already exist are never touched,
@@ -9,7 +9,9 @@ const { cutoffDate, openDate, monthsBetween } = require('../utils/dates');
 //
 //   - A cutoff is created once it has "opened" (the 1st for the 15th, the 16th for month end).
 //   - A member only gets records for cutoffs on or after their contribution start date.
-//   - Cutoffs that already passed with nothing paid start as "No Contribution".
+//   - Cutoffs whose due date already passed with nothing paid start as "No Contribution".
+//   - Nothing is created for cutoffs before the first cycle ("cycle_start_year", 2027).
+//   - December's cutoffs open on 16 November and are due on 30 November.
 async function ensureGenerated() {
   const client = await pool.connect();
   try {
@@ -19,6 +21,10 @@ async function ensureGenerated() {
 
     const today = await getToday(client);
     const headValue = await settingsModel.getValue('head_value', client);
+    const firstYear = Number(await settingsModel.getValue('cycle_start_year', client)) || 2027;
+    // One month ahead, so December's cutoffs are created when they open in November.
+    const [ty, tm] = today.split('-').map(Number);
+    const horizon = tm === 12 ? `${ty + 1}-01-01` : `${ty}-${String(tm + 1).padStart(2, '0')}-01`;
 
     let periodsCreated = 0;
     let contributionsCreated = 0;
@@ -30,14 +36,15 @@ async function ensureGenerated() {
     const earliestDate = earliest.rows[0].earliest;
 
     if (earliestDate) {
-      for (const { year, month } of monthsBetween(earliestDate, today)) {
+      for (const { year, month } of monthsBetween(earliestDate, horizon)) {
+        if (year < firstYear) continue;
         for (const cutoffNumber of [1, 2]) {
           if (openDate(year, month, cutoffNumber) > today) continue;
           const result = await client.query(
-            `INSERT INTO contribution_periods (year, month, cutoff_number, cutoff_date)
-             VALUES ($1, $2, $3, $4)
+            `INSERT INTO contribution_periods (year, month, cutoff_number, cutoff_date, due_date)
+             VALUES ($1, $2, $3, $4, $5)
              ON CONFLICT (year, month, cutoff_number) DO NOTHING`,
-            [year, month, cutoffNumber, cutoffDate(year, month, cutoffNumber)]
+            [year, month, cutoffNumber, cutoffDate(year, month, cutoffNumber), dueDate(year, month, cutoffNumber)]
           );
           periodsCreated += result.rowCount;
         }
@@ -48,19 +55,20 @@ async function ensureGenerated() {
            (member_id, contribution_period_id, number_of_heads_snapshot,
             head_value_snapshot, expected_amount, status)
          SELECT m.id, p.id, m.number_of_heads, $1::numeric, m.number_of_heads * $1::numeric,
-                CASE WHEN p.cutoff_date < $2::date THEN 'no_contribution' ELSE 'pending' END
+                CASE WHEN p.due_date < $2::date THEN 'no_contribution' ELSE 'pending' END
            FROM members m
            CROSS JOIN contribution_periods p
           WHERE m.status = 'active'
             AND m.deleted_at IS NULL
             AND p.cutoff_date >= m.contribution_start_date
+            AND p.year >= $3
          ON CONFLICT (member_id, contribution_period_id) DO NOTHING`,
-        [headValue, today]
+        [headValue, today, firstYear]
       );
       contributionsCreated = inserted.rowCount;
     }
 
-    // Pending records whose cutoff has now passed with nothing paid become "No Contribution".
+    // Pending records whose due date has now passed with nothing paid become "No Contribution".
     const updated = await client.query(
       `UPDATE contributions c
           SET status = 'no_contribution'
@@ -68,7 +76,7 @@ async function ensureGenerated() {
         WHERE p.id = c.contribution_period_id
           AND c.status = 'pending'
           AND c.actual_amount = 0
-          AND p.cutoff_date < $1::date`,
+          AND p.due_date < $1::date`,
       [today]
     );
 

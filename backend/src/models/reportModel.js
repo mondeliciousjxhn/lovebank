@@ -125,18 +125,18 @@ function contributionsWithStatus(f, status, limit) {
   );
 }
 
-// A payment is late when it was paid after its cutoff date.
+// A payment is late when it was paid after its due date (the cutoff date; 30 November for December).
 function latePayments(f, limit) {
   const w = rangeFilter(f, 'cp.payment_date');
   w.add('cp.is_void = ?', false);
   return q(
-    `SELECT cp.payment_date, p.cutoff_date, (cp.payment_date - p.cutoff_date)::int AS days_late,
+    `SELECT cp.payment_date, p.due_date AS cutoff_date, (cp.payment_date - p.due_date)::int AS days_late,
             m.member_number, ${NAME} AS member_name, cp.amount, cp.payment_method
        FROM contribution_payments cp
        JOIN contributions c ON c.id = cp.contribution_id
        JOIN contribution_periods p ON p.id = c.contribution_period_id
        JOIN members m ON m.id = c.member_id
-       ${w.where()} AND cp.payment_date > p.cutoff_date
+       ${w.where()} AND cp.payment_date > p.due_date
       ORDER BY cp.payment_date, cp.id
       LIMIT ${limit}`,
     w.params
@@ -310,13 +310,16 @@ async function sourceTotals() {
   const rows = await q(
     `SELECT
        (SELECT COALESCE(SUM(amount), 0) FROM contribution_payments WHERE is_void = FALSE) AS contribution_in,
-       (SELECT COALESCE(SUM(amount), 0) FROM loan_payments WHERE is_void = FALSE) AS loan_repayment_in,
+       (SELECT COALESCE(SUM(amount), 0) FROM loan_payments
+         WHERE is_void = FALSE AND payment_method <> 'payout_deduction') AS loan_repayment_in,
        (SELECT COALESCE(SUM(principal_amount), 0) FROM loans
          WHERE release_date IS NOT NULL AND status <> 'cancelled') AS loan_release_out,
        (SELECT COALESCE(SUM(amount), 0) FROM manual_cash_entries
          WHERE is_void = FALSE AND direction = 'in') AS manual_in,
        (SELECT COALESCE(SUM(amount), 0) FROM manual_cash_entries
-         WHERE is_void = FALSE AND direction = 'out') AS manual_out`
+         WHERE is_void = FALSE AND direction = 'out') AS manual_out,
+       (SELECT COALESCE(SUM(net_payout), 0) FROM cycle_payouts
+         WHERE is_void = FALSE AND net_payout > 0) AS payout_out`
   );
   return rows[0];
 }

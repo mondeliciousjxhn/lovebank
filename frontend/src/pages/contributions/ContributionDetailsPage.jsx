@@ -131,7 +131,10 @@ export default function ContributionDetailsPage() {
         <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Balance</p>
           <p className="mt-1 text-xl font-bold">{formatPeso(c.balance)}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Original cutoff: {formatDate(c.cutoff_date)}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Original cutoff: {formatDate(c.cutoff_date)}
+            {c.due_date && c.due_date !== c.cutoff_date && <> · due {formatDate(c.due_date)}</>}
+          </p>
         </div>
       </div>
 
