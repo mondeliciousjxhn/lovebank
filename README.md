@@ -24,6 +24,25 @@ Backend health check: http://localhost:5000/api/health
 - `backend/.env` (never commit) - see `backend/.env.example`
 - `frontend/.env` - see `frontend/.env.example`
 
+## Testing from another device (phone, tablet, another PC)
+
+The app can also be opened at this computer's network address (IP) instead of `localhost`,
+for example `http://10.132.1.178:5173`. The IP is kept only in the two `.env` files, never in the code.
+
+1. Put this computer's current IP into `backend/.env` and `frontend/.env` (run in `C:Projectslovebank`):
+   ```powershell
+   npm run set-ip
+   ```
+   It shows the two lines it changed. To choose an address yourself: `npm run set-ip -- 192.168.1.20`.
+   Run it again whenever your IP changes (another network, or a new address from the router).
+2. Restart the app: Ctrl+C, then `npm run dev`. Vite prints a "Network:" line with the address to open.
+3. On the other device (same network), open `http://<IP>:5173`. On this computer, `http://localhost:5173`
+   keeps working too.
+4. If other devices cannot connect, Windows Firewall is blocking ports 5173 (website) and 2000 (API).
+   See PHASE10.1-CHANGES.txt for the one-time firewall command.
+
+Only do this on a network you trust: anyone on it can open your local test site.
+
 ## Loans (Phase 5)
 
 - Interest is flat per month: amount × rate × months (default 3% per month).
@@ -60,6 +79,21 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - New backend packages: `pdfkit` and `exceljs` (run `npm run install:all`). The PDF font (Noto Sans,
   SIL Open Font License) is in `backend/src/assets/fonts`.
 - See `docs/SECURITY-REVIEW.md` for the security review and the go-live checklist.
+
+## Receipts and statements (Phase 11)
+
+- Every contribution payment and loan payment gets a **receipt number** such as `AV-2026-000123`
+  (one series for both, starting again at 000001 each year, Philippine time). The database creates
+  it together with the payment, so numbers are never skipped or reused. Payments recorded before
+  Phase 11 were numbered in the order they were recorded.
+- Click a receipt number in any payment list to download the **Payment Receipt** (A5 PDF, Amity
+  Velora name). A voided payment keeps its number and its receipt prints **VOID** with the reason.
+  Every print is recorded in the Audit Logs (`print_receipt`).
+- **Statement of account** (PDF or Excel, any date range): staff on **Member details**, members on
+  **My Transactions** (their own only). Statements count towards the same export limit as reports.
+- These are acknowledgements for cooperative records, not BIR official receipts or invoices.
+- Migration `010_receipts.sql`: run `npm run migrate` locally, and `npm run prod:migrate` for the
+  live site. No new npm packages.
 
 ## Going online (Phase 8)
 

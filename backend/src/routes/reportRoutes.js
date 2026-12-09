@@ -1,21 +1,12 @@
 const express = require('express');
 const controller = require('../controllers/reportController');
 const { authenticate } = require('../middleware/auth');
-const rateLimit = require('express-rate-limit');
 const requireRole = require('../middleware/requireRole');
+// Shared with statements, so both count towards the same limit (30 files per 10 minutes).
+const { exportLimiter } = require('../middleware/exportLimiter');
 
 const router = express.Router();
 const staff = requireRole('admin', 'moderator');
-
-// Making files is heavy work: at most 30 exports per 10 minutes per user.
-const exportLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: Number(process.env.EXPORT_LIMIT_PER_10_MIN) || 30,
-  keyGenerator: (req) => `user-${req.user.id}`,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: 'Too many exports. Please wait a few minutes and try again.', code: 'TOO_MANY_EXPORTS' },
-});
 
 router.use(authenticate);
 

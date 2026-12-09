@@ -33,14 +33,18 @@ const weight = (c) => {
 
 // ------------------------------------------------------------------------------------ PDF
 
+// Reports keep the "LoveBank" title; documents such as statements pass their own brand.
+const brandOf = (report) => report.brand || 'LoveBank';
+
 function toPdf(report) {
+  const brand = brandOf(report);
   const maxCols = Math.max(...report.sections.map((s) => s.columns.length));
   const doc = new PDFDocument({
     size: 'A4',
     layout: maxCols > 6 ? 'landscape' : 'portrait',
     margins: { top: 40, bottom: 48, left: 36, right: 36 },
     bufferPages: true,
-    info: { Title: `LoveBank - ${report.title}`, Author: 'LoveBank' },
+    info: { Title: `${brand} - ${report.title}`, Author: brand },
   });
   doc.registerFont('regular', FONT_REGULAR);
   doc.registerFont('bold', FONT_BOLD);
@@ -57,7 +61,7 @@ function toPdf(report) {
   const bottom = () => doc.page.height - doc.page.margins.bottom;
 
   // Header
-  doc.font('bold').fontSize(9).fillColor('#047857').text('LoveBank', left, doc.page.margins.top);
+  doc.font('bold').fontSize(9).fillColor(report.brandColor || '#047857').text(brand, left, doc.page.margins.top);
   doc.font('bold').fontSize(16).fillColor('#0f172a').text(report.title);
   doc.font('regular').fontSize(9).fillColor('#334155').text(report.filterText || '');
   doc.fillColor('#64748b').text(generatedText(report));
@@ -123,7 +127,7 @@ function toPdf(report) {
     const saved = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
     doc.font('regular').fontSize(7.5).fillColor('#64748b')
-      .text(`LoveBank · ${report.title}`, left, doc.page.height - 30, { width: usable / 2, lineBreak: false })
+      .text(`${brand} · ${report.title}`, left, doc.page.height - 30, { width: usable / 2, lineBreak: false })
       .text(`Page ${i + 1} of ${range.count}`, left + usable / 2, doc.page.height - 30,
         { width: usable / 2, align: 'right', lineBreak: false });
     doc.page.margins.bottom = saved;
@@ -163,13 +167,13 @@ function sheetName(title, used) {
 
 async function toXlsx(report) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'LoveBank';
+  wb.creator = brandOf(report);
   wb.created = new Date(report.generatedAt);
   const used = new Set();
 
   for (const section of report.sections) {
     const ws = wb.addWorksheet(sheetName(section.title, used));
-    ws.addRow([`LoveBank - ${report.title}`]).font = { bold: true, size: 14 };
+    ws.addRow([`${brandOf(report)} - ${report.title}`]).font = { bold: true, size: 14 };
     ws.addRow([report.filterText || '']);
     ws.addRow([generatedText(report)]).font = { color: { argb: 'FF64748B' } };
     ws.addRow([section.title]).font = { bold: true, size: 12 };

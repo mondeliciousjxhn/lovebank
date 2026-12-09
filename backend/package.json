@@ -9,7 +9,7 @@
     "start": "node src/server.js",
     "migrate": "node src/utils/migrate.js",
     "seed:user": "node src/seeds/createUser.js",
-    "test:api": "node tests/loans.api.test.js && node tests/dashboard.api.test.js && node tests/reports.api.test.js",
+    "test:api": "node tests/loans.api.test.js && node tests/dashboard.api.test.js && node tests/reports.api.test.js && node tests/receipts.api.test.js",
     "test:unit": "node tests/loanMath.test.js && node tests/dashboard.unit.test.js && node tests/deploy.unit.test.js",
     "backup": "node scripts/backup.js",
     "restore": "node scripts/restore.js",

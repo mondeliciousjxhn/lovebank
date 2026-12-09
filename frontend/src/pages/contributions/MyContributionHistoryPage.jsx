@@ -6,6 +6,7 @@ import { formatPeso, formatDate, periodLabel, METHOD_LABELS } from '../../utils/
 import { inputClass } from '../../utils/styles';
 import Pagination from '../../components/common/Pagination.jsx';
 import { SkeletonLines } from '../../components/common/Skeleton.jsx';
+import ReceiptButton from '../../components/documents/ReceiptButton.jsx';
 
 const PAGE_SIZE = 12;
 const THIS_YEAR = new Date().getFullYear();
@@ -67,15 +68,16 @@ export default function MyContributionHistoryPage() {
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Method</th>
                 <th className="px-4 py-3">Reference</th>
+                <th className="px-4 py-3">Receipt</th>
               </tr>
             </thead>
             <tbody>
               {loading && payments.length === 0 ? (
-                <tr><td colSpan={5} className="p-6 text-center"><SkeletonLines /></td></tr>
+                <tr><td colSpan={6} className="p-6 text-center"><SkeletonLines /></td></tr>
               ) : error ? (
-                <tr><td colSpan={5} className="p-6 text-center text-red-600">{error}</td></tr>
+                <tr><td colSpan={6} className="p-6 text-center text-red-600">{error}</td></tr>
               ) : payments.length === 0 ? (
-                <tr><td colSpan={5} className="p-6 text-center text-slate-500 dark:text-slate-400">No payments yet.</td></tr>
+                <tr><td colSpan={6} className="p-6 text-center text-slate-500 dark:text-slate-400">No payments yet.</td></tr>
               ) : (
                 payments.map((p) => (
                   <tr key={p.id} className="border-b border-slate-100 last:border-0 dark:border-slate-700">
@@ -87,6 +89,7 @@ export default function MyContributionHistoryPage() {
                     <td className="px-4 py-3 font-semibold">{formatPeso(p.amount)}</td>
                     <td className="px-4 py-3">{METHOD_LABELS[p.payment_method] || p.payment_method}</td>
                     <td className="px-4 py-3">{p.reference_number || '—'}</td>
+                    <td className="px-4 py-3"><ReceiptButton kind="contribution" payment={p} mine /></td>
                   </tr>
                 ))
               )}

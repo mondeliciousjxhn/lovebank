@@ -13,6 +13,7 @@ import ResetPasswordModal from '../../components/members/ResetPasswordModal.jsx'
 import MemberContributionsPanel from '../../components/contributions/MemberContributionsPanel.jsx';
 import MemberLoansPanel from '../../components/loans/MemberLoansPanel.jsx';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
+import StatementCard from '../../components/documents/StatementCard.jsx';
 
 const actionButton =
   'inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-700';
@@ -187,6 +188,8 @@ export default function MemberDetailsPage() {
       <MemberContributionsPanel memberId={member.id} />
 
       <MemberLoansPanel memberId={member.id} memberActive={isActive} />
+
+      <StatementCard memberId={member.id} />
 
       {modal === 'edit' && (
         <EditMemberModal member={member} onClose={closeModal} onSaved={afterSave('Member information updated.')} />

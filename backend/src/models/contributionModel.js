@@ -215,7 +215,8 @@ const PAYMENT_SELECT = `
   c.member_id, c.number_of_heads_snapshot, c.expected_amount, c.status AS contribution_status,
   m.member_number, m.first_name, m.middle_name, m.last_name,
   p.year, p.month, p.cutoff_number, p.cutoff_date,
-  (cp.payment_date > p.cutoff_date) AS is_late
+  (cp.payment_date > p.cutoff_date) AS is_late,
+  rc.receipt_number
 `;
 
 const PAYMENT_FROM = `
@@ -225,6 +226,7 @@ const PAYMENT_FROM = `
   JOIN contribution_periods p ON p.id = c.contribution_period_id
   JOIN users u ON u.id = cp.recorded_by
   LEFT JOIN users vu ON vu.id = cp.voided_by
+  LEFT JOIN receipts rc ON rc.source_table = 'contribution_payments' AND rc.payment_id = cp.id
 `;
 
 function paymentFilter(f) {

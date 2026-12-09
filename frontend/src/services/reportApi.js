@@ -5,7 +5,7 @@ export const runReport = (key, params) => api.get(`/reports/${key}`, { params })
 export const getMyTransactions = (params) => api.get('/reports/mine/transactions', { params }).then((r) => r.data);
 
 // Downloads a PDF or Excel file made by the server, and saves it with the server's file name.
-async function download(url, params) {
+export async function download(url, params) {
   let response;
   try {
     response = await api.get(url, { params, responseType: 'blob' });

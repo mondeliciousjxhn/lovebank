@@ -224,7 +224,8 @@ const PAYMENT_SELECT = `
   lp.remarks, lp.is_void, lp.voided_at, lp.void_reason, lp.created_at,
   u.username AS recorded_by_username, vu.username AS voided_by_username,
   l.loan_reference, l.member_id, l.status AS loan_status,
-  m.member_number, m.first_name, m.middle_name, m.last_name
+  m.member_number, m.first_name, m.middle_name, m.last_name,
+  rc.receipt_number
 `;
 
 const PAYMENT_FROM = `
@@ -233,6 +234,7 @@ const PAYMENT_FROM = `
   JOIN members m ON m.id = l.member_id
   JOIN users u ON u.id = lp.recorded_by
   LEFT JOIN users vu ON vu.id = lp.voided_by
+  LEFT JOIN receipts rc ON rc.source_table = 'loan_payments' AND rc.payment_id = lp.id
 `;
 
 async function findRecentDuplicate(client, { loanId, amount, paymentDate, method, reference }) {

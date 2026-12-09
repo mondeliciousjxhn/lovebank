@@ -5,6 +5,7 @@ import { getErrorMessage } from '../../utils/errors';
 import { inputClass, primaryButton, cardClass } from '../../utils/styles';
 import ReportSection from '../../components/reports/ReportSection.jsx';
 import ExportButtons from '../../components/reports/ExportButtons.jsx';
+import StatementCard from '../../components/documents/StatementCard.jsx';
 
 // Members: their own contributions, loans received and loan payments in one list.
 export default function MyTransactionsPage() {
@@ -31,6 +32,7 @@ export default function MyTransactionsPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl">My Transactions</h1>
+      <StatementCard />
       <form className={`${cardClass} flex flex-wrap items-end gap-3`} onSubmit={(e) => { e.preventDefault(); load(); }}>
         <div>
           <label className="mb-1 block text-sm font-medium" htmlFor="tx-from">From</label>

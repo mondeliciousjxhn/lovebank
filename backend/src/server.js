@@ -16,6 +16,8 @@ const cashRoutes = require('./routes/cashRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const auditRoutes = require('./routes/auditRoutes');
+const receiptRoutes = require('./routes/receiptRoutes');
+const statementRoutes = require('./routes/statementRoutes');
 const { startContributionJob } = require('./jobs/contributionJob');
 const { startLoanJob } = require('./jobs/loanJob');
 
@@ -45,6 +47,9 @@ app.use(
       }
       return callback(null, false);
     },
+    // The website is on a different address, so the browser may only read the downloaded
+    // file's name (Content-Disposition) when it is listed here.
+    exposedHeaders: ['Content-Disposition'],
   })
 );
 app.use(express.json());
@@ -82,6 +87,8 @@ app.use('/api/cash', cashRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/audit-logs', auditRoutes);
+app.use('/api/receipts', receiptRoutes);
+app.use('/api/statements', statementRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

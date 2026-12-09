@@ -7,6 +7,7 @@ import { formatPeso, formatDate, fullName, METHOD_LABELS } from '../../utils/for
 import { inputClass } from '../../utils/styles';
 import Pagination from '../../components/common/Pagination.jsx';
 import { SkeletonLines } from '../../components/common/Skeleton.jsx';
+import ReceiptButton from '../../components/documents/ReceiptButton.jsx';
 
 const PAGE_SIZE = 15;
 
@@ -82,16 +83,16 @@ export default function LoanPaymentsPage() {
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">Paid on</th><th className="px-4 py-3">Loan</th><th className="px-4 py-3">Member</th>
-                <th className="px-4 py-3">Amount</th><th className="px-4 py-3">Method</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Recorded by</th>
+                <th className="px-4 py-3">Amount</th><th className="px-4 py-3">Method</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Recorded by</th>
               </tr>
             </thead>
             <tbody>
               {loading && payments.length === 0 ? (
-                <tr><td colSpan={7} className="p-6 text-center"><SkeletonLines /></td></tr>
+                <tr><td colSpan={8} className="p-6 text-center"><SkeletonLines /></td></tr>
               ) : error ? (
-                <tr><td colSpan={7} className="p-6 text-center text-red-600">{error}</td></tr>
+                <tr><td colSpan={8} className="p-6 text-center text-red-600">{error}</td></tr>
               ) : payments.length === 0 ? (
-                <tr><td colSpan={7} className="p-6 text-center text-slate-500 dark:text-slate-400">No payments found.</td></tr>
+                <tr><td colSpan={8} className="p-6 text-center text-slate-500 dark:text-slate-400">No payments found.</td></tr>
               ) : payments.map((p) => (
                 <tr key={p.id} className={`border-b border-slate-100 last:border-0 dark:border-slate-700 ${p.is_void ? 'opacity-60' : ''}`}>
                   <td className="px-4 py-3">
@@ -103,6 +104,7 @@ export default function LoanPaymentsPage() {
                   <td className={`px-4 py-3 font-semibold ${p.is_void ? 'line-through' : ''}`}>{formatPeso(p.amount)}</td>
                   <td className="px-4 py-3">{METHOD_LABELS[p.payment_method] || p.payment_method}</td>
                   <td className="px-4 py-3">{p.reference_number || '—'}</td>
+                  <td className="px-4 py-3"><ReceiptButton kind="loan" payment={p} /></td>
                   <td className="px-4 py-3">{p.recorded_by_username}</td>
                 </tr>
               ))}

@@ -333,20 +333,25 @@ function memberTransactions(memberId, f, limit) {
        SELECT c.member_id, cp.payment_date AS txn_date, 'contribution' AS kind,
               p.cutoff_date AS cutoff_date, NULL::text AS loan_reference,
               cp.amount, cp.payment_method, cp.reference_number,
-              CASE WHEN cp.is_void THEN 'voided' ELSE 'valid' END AS state, cp.created_at, cp.id
+              CASE WHEN cp.is_void THEN 'voided' ELSE 'valid' END AS state, cp.created_at, cp.id,
+              rc.receipt_number
          FROM contribution_payments cp
          JOIN contributions c ON c.id = cp.contribution_id
          JOIN contribution_periods p ON p.id = c.contribution_period_id
+         LEFT JOIN receipts rc ON rc.source_table = 'contribution_payments' AND rc.payment_id = cp.id
        UNION ALL
        SELECT l.member_id, l.release_date, 'loan_release', NULL, l.loan_reference,
               l.principal_amount, NULL, NULL,
-              CASE WHEN l.status = 'cancelled' THEN 'cancelled' ELSE 'valid' END, l.released_at, l.id
+              CASE WHEN l.status = 'cancelled' THEN 'cancelled' ELSE 'valid' END, l.released_at, l.id,
+              NULL
          FROM loans l WHERE l.release_date IS NOT NULL
        UNION ALL
        SELECT l.member_id, lp.payment_date, 'loan_payment', NULL, l.loan_reference,
               lp.amount, lp.payment_method, lp.reference_number,
-              CASE WHEN lp.is_void THEN 'voided' ELSE 'valid' END, lp.created_at, lp.id
+              CASE WHEN lp.is_void THEN 'voided' ELSE 'valid' END, lp.created_at, lp.id,
+              rc.receipt_number
          FROM loan_payments lp JOIN loans l ON l.id = lp.loan_id
+         LEFT JOIN receipts rc ON rc.source_table = 'loan_payments' AND rc.payment_id = lp.id
      ) x
      ${w.where()}
      ORDER BY x.txn_date DESC, x.created_at DESC, x.id DESC

@@ -520,6 +520,8 @@ async function myTransactions(userId, query) {
     received_by_you: r.kind === 'loan_release' ? money(r.amount) : null,
     method: r.payment_method ? L.method(r.payment_method) : '',
     reference_number: r.reference_number,
+    receipt_number: r.receipt_number,
+    payment_id: r.kind === 'loan_release' ? null : r.id,
     state: r.state,
     status: STATE_LABELS[r.state],
   }));
@@ -527,7 +529,8 @@ async function myTransactions(userId, query) {
     section('Transactions', [
       col('txn_date', 'Date', 'date'), col('type', 'Type'), col('details', 'Details'),
       col('paid_by_you', 'Paid by you', 'money'), col('received_by_you', 'Received by you', 'money'),
-      col('method', 'Method'), col('reference_number', 'Reference'), col('status', 'Status'),
+      col('method', 'Method'), col('reference_number', 'Reference'), col('receipt_number', 'Receipt no.'),
+      col('status', 'Status'),
     ], mapped, { sum: ['paid_by_you', 'received_by_you'], include: (r) => r.state === 'valid', note: 'Totals count valid records only. Voided and cancelled records are shown but not counted.' }),
   ], today).then((r) => ({
     ...r,

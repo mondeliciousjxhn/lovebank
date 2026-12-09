@@ -13,6 +13,7 @@ import RecordLoanPaymentModal from '../../components/loans/RecordLoanPaymentModa
 import AdjustmentModal from '../../components/loans/AdjustmentModal.jsx';
 import ReleaseLoanModal from '../../components/loans/ReleaseLoanModal.jsx';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
+import ReceiptButton from '../../components/documents/ReceiptButton.jsx';
 
 const OPEN = ['released', 'partially_paid', 'overdue'];
 const LEDGER_LABELS = {
@@ -147,18 +148,19 @@ export default function LoanDetailsPage() {
             <thead className="border-y border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
               <tr>
                 <th className="px-6 py-2">Paid on</th><th className="px-6 py-2">Amount</th><th className="px-6 py-2">Method</th>
-                <th className="px-6 py-2">Reference</th><th className="px-6 py-2">Recorded by</th><th className="px-6 py-2" />
+                <th className="px-6 py-2">Reference</th><th className="px-6 py-2">Receipt</th><th className="px-6 py-2">Recorded by</th><th className="px-6 py-2" />
               </tr>
             </thead>
             <tbody>
               {payments.length === 0 ? (
-                <tr><td colSpan={6} className="px-6 py-4 text-slate-500 dark:text-slate-400">No payments yet.</td></tr>
+                <tr><td colSpan={7} className="px-6 py-4 text-slate-500 dark:text-slate-400">No payments yet.</td></tr>
               ) : payments.map((p) => (
                 <tr key={p.id} className={`border-b border-slate-100 last:border-0 dark:border-slate-700 ${p.is_void ? 'opacity-60' : ''}`}>
                   <td className="px-6 py-2">{formatDate(p.payment_date)}</td>
                   <td className={`px-6 py-2 font-semibold ${p.is_void ? 'line-through' : ''}`}>{formatPeso(p.amount)}</td>
                   <td className="px-6 py-2">{METHOD_LABELS[p.payment_method] || p.payment_method}</td>
                   <td className="px-6 py-2">{p.reference_number || '—'}</td>
+                  <td className="px-6 py-2"><ReceiptButton kind="loan" payment={p} /></td>
                   <td className="px-6 py-2">{p.recorded_by_username}</td>
                   <td className="px-6 py-2 text-right">
                     {p.is_void ? (

@@ -10,6 +10,7 @@
     "install:all": "npm install && cd backend && npm install && cd .. && cd frontend && npm install",
     "migrate": "npm run migrate --prefix backend",
     "smoke:live": "node backend/scripts/smokeLive.js",
+    "set-ip": "node scripts/setIp.js",
     "backup": "npm run backup --prefix backend",
     "prod:migrate": "npm run prod:migrate --prefix backend",
     "prod:seed-admin": "npm run prod:seed-admin --prefix backend --",

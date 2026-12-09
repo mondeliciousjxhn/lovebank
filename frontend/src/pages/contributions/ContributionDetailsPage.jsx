@@ -9,6 +9,7 @@ import RecordPaymentModal from '../../components/contributions/RecordPaymentModa
 import VoidPaymentModal from '../../components/contributions/VoidPaymentModal.jsx';
 import MarkNoContributionModal from '../../components/contributions/MarkNoContributionModal.jsx';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
+import ReceiptButton from '../../components/documents/ReceiptButton.jsx';
 
 const actionButton =
   'inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-700';
@@ -150,6 +151,7 @@ export default function ContributionDetailsPage() {
                 <th className="px-6 py-2">Amount</th>
                 <th className="px-6 py-2">Method</th>
                 <th className="px-6 py-2">Reference</th>
+                <th className="px-6 py-2">Receipt</th>
                 <th className="px-6 py-2">Recorded by</th>
                 <th className="px-6 py-2">Status</th>
                 <th className="px-6 py-2" />
@@ -157,7 +159,7 @@ export default function ContributionDetailsPage() {
             </thead>
             <tbody>
               {payments.length === 0 ? (
-                <tr><td colSpan={7} className="px-6 py-4 text-slate-500 dark:text-slate-400">No payments recorded yet.</td></tr>
+                <tr><td colSpan={8} className="px-6 py-4 text-slate-500 dark:text-slate-400">No payments recorded yet.</td></tr>
               ) : (
                 payments.map((p) => (
                   <tr key={p.id} className={`border-b border-slate-100 last:border-0 dark:border-slate-700 ${p.is_void ? 'opacity-60' : ''}`}>
@@ -168,6 +170,7 @@ export default function ContributionDetailsPage() {
                     <td className={`px-6 py-2 font-semibold ${p.is_void ? 'line-through' : ''}`}>{formatPeso(p.amount)}</td>
                     <td className="px-6 py-2">{METHOD_LABELS[p.payment_method] || p.payment_method}</td>
                     <td className="px-6 py-2">{p.reference_number || '—'}</td>
+                    <td className="px-6 py-2"><ReceiptButton kind="contribution" payment={p} /></td>
                     <td className="px-6 py-2">{p.recorded_by_username}</td>
                     <td className="px-6 py-2">
                       {p.is_void ? (
