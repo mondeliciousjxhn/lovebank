@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, Users, PiggyBank, CalendarRange, HandCoins, Gift, ShieldCheck } from 'lucide-react';
 import { getAbout } from '../../services/aboutApi';
 import { formatPeso } from '../../utils/format';
-import { cardClass } from '../../utils/styles';
+import { cardClass, primaryButton } from '../../utils/styles';
 
 const DEVELOPER_URL = 'https://profile-orpin-kappa-55.vercel.app/';
 const MODERATORS = ['Ms. Jenny Abante', 'Mrs. Nerissa Leonidas'];
@@ -64,10 +64,10 @@ export default function AboutPage() {
         </section>
         <section className={cardClass} aria-label="Developer">
           <h2 className="font-semibold text-slate-900 dark:text-white">Developer</h2>
-          <a href={DEVELOPER_URL} target="_blank" rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1.5 break-all text-sm font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">
-            {DEVELOPER_URL.replace(/^https:\/\//, '').replace(/\/$/, '')}
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Built and maintained by the developer.</p>
+          <a href={DEVELOPER_URL} target="_blank" rel="noopener noreferrer" className={`${primaryButton} mt-3`}>
+            FOR MORE INFO
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         </section>
