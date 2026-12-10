@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowRight, CircleAlert, Info, Loader2 } from 'lucide-react';
 import AuthShell from '../../components/brand/AuthShell.jsx';
 import useAuth from '../../hooks/useAuth';
@@ -112,6 +112,9 @@ export default function LoginPage() {
           </button>
           <p className="text-center text-xs text-slate-500 dark:text-slate-400">
             Forgot your password? Ask a cooperative officer to reset it for you.
+          </p>
+          <p className="text-center text-xs">
+            <Link to="/about" className="font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">About Amity Velora</Link>
           </p>
         </div>
       </form>

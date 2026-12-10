@@ -147,6 +147,13 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - Staff dashboard: **Cash on hand** per month, and **Members who are behind** (missed cutoffs and
   overdue loans, most owed first).
 
+## About page (Phase 15)
+
+- **About** (bottom of the menu, and "About Amity Velora" on the sign-in page) explains what the system is,
+  lists the Moderators and links to the developer. It is public: it shows no member or money records,
+  only the current value per Head (from `GET /api/about`).
+- To change the names or the link: `frontend/src/pages/about/AboutPage.jsx` (MODERATORS and DEVELOPER_URL at the top).
+
 ## Going online (Phase 8)
 
 Step-by-step guide: **`docs/DEPLOYMENT.md`** (GitHub, Supabase, Render, Netlify, backups, go-live checklist).

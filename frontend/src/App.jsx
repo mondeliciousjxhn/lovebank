@@ -28,6 +28,8 @@ import LoanApplicationsPage from './pages/loans/LoanApplicationsPage.jsx';
 import LoanApprovalsPage from './pages/loans/LoanApprovalsPage.jsx';
 import YearEndPayoutPage from './pages/cycles/YearEndPayoutPage.jsx';
 import FreshStartPage from './pages/system/FreshStartPage.jsx';
+import AboutRoute from './pages/about/AboutRoute.jsx';
+import AboutPage from './pages/about/AboutPage.jsx';
 import LoanSettingsPage from './pages/loans/LoanSettingsPage.jsx';
 import MyLoansPage from './pages/loans/MyLoansPage.jsx';
 import ApplyLoanPage from './pages/loans/ApplyLoanPage.jsx';
@@ -47,6 +49,10 @@ export default function App() {
         <ToastProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          {/* Public: anyone, signed in or not */}
+          <Route path="/about" element={<AboutRoute />}>
+            <Route index element={<AboutPage />} />
+          </Route>
 
           {/* Any logged-in user */}
           <Route element={<ProtectedRoute />}>

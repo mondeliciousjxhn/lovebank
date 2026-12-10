@@ -242,6 +242,18 @@ async function main() {
     await db.query('DELETE FROM cycles WHERE cycle_year = $1', [Y]);
   });
 
+  run.section('About page (Phase 15)');
+  await run.check('the About address works without signing in and shares only the head value', async () => {
+    const res = await fetch(`${h.BASE}/about`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(Object.keys(body), ['head_value']);
+    assert.equal(body.head_value, '500.00');
+    assert.equal((await admin.put('/settings/head-value', { value: '750', reason: 'About page test' })).status, 200);
+    const after = await (await fetch(`${h.BASE}/about`)).json();
+    assert.equal(after.head_value, '750.00');
+  });
+
   if (process.env.SHOW_SERVER) console.log(h.serverLog());
   h.stopServer();
   await db.end();

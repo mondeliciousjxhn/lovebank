@@ -20,6 +20,7 @@ const receiptRoutes = require('./routes/receiptRoutes');
 const statementRoutes = require('./routes/statementRoutes');
 const cycleRoutes = require('./routes/cycleRoutes');
 const systemRoutes = require('./routes/systemRoutes');
+const aboutRoutes = require('./routes/aboutRoutes');
 const { startContributionJob } = require('./jobs/contributionJob');
 const { startLoanJob } = require('./jobs/loanJob');
 
@@ -93,6 +94,7 @@ app.use('/api/receipts', receiptRoutes);
 app.use('/api/statements', statementRoutes);
 app.use('/api/cycles', cycleRoutes);
 app.use('/api/system', systemRoutes);
+app.use('/api/about', aboutRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

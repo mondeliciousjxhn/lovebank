@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, UserPlus, UserRound, ShieldCheck, LogOut, Menu, X, Sun, Moon, KeyRound,
   ClipboardList, Receipt, SlidersHorizontal, History, PanelLeftClose, PanelLeftOpen,
   HandCoins, FilePlus2, Wallet, Inbox, Settings2, Coins, Send, FileBarChart, ScrollText, ArrowLeftRight,
-  BadgeCheck, Gift, RotateCcw,
+  BadgeCheck, Gift, RotateCcw, Info,
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
@@ -91,6 +91,10 @@ const NAV_SECTIONS = [
       { to: '/cash', label: 'Cash Ledger', icon: Coins },
       { to: '/settings/fresh-start', label: 'Fresh Start', icon: RotateCcw },
     ],
+  },
+  {
+    roles: ['admin', 'moderator', 'member'],
+    items: [{ to: '/about', label: 'About', icon: Info }],
   },
 ];
 
