@@ -12,11 +12,7 @@ router.use(authenticate);
 const yearParam = param('year').isInt({ min: 2000, max: 2100 }).withMessage('Invalid cycle year.');
 const idParam = param('id').isInt({ min: 1 }).withMessage('Invalid payout id.');
 
-// ---- Members: their own estimate and payouts (the member comes from the login token) ----
-router.get('/mine', requireRole('member'), controller.mine);
-router.get('/mine/payouts/:id/voucher', requireRole('member'), idParam, validate, receiptLimiter, controller.myVoucher);
-
-// ---- Admin and Moderator: view ----
+// Members do not see year-end payouts: everything here is for Admin and Moderator.
 router.use(requireRole('admin', 'moderator'));
 router.get('/current', controller.current);
 router.get('/payouts/:id/voucher', idParam, validate, receiptLimiter, controller.voucher);

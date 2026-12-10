@@ -40,10 +40,6 @@ exports.voidPayout = asyncHandler(async (req, res) => {
   res.json({ message: 'Payout voided. The money is back in the cash ledger; the loan settlement stays.', ...page });
 });
 
-exports.mine = asyncHandler(async (req, res) => {
-  res.json(await cycleService.forUser(req.user.id));
-});
-
 async function sendVoucher(req, res, v) {
   const file = await renderPayoutVoucher(v);
   await logAudit({
@@ -58,9 +54,4 @@ async function sendVoucher(req, res, v) {
 
 exports.voucher = asyncHandler(async (req, res) => {
   await sendVoucher(req, res, await cycleService.voucher(Number(req.params.id)));
-});
-
-// Members: only their own vouchers; someone else's id is "not found".
-exports.myVoucher = asyncHandler(async (req, res) => {
-  await sendVoucher(req, res, await cycleService.voucher(Number(req.params.id), { userId: req.user.id }));
 });

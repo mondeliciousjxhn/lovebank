@@ -27,6 +27,7 @@ import LoanPaymentsPage from './pages/loans/LoanPaymentsPage.jsx';
 import LoanApplicationsPage from './pages/loans/LoanApplicationsPage.jsx';
 import LoanApprovalsPage from './pages/loans/LoanApprovalsPage.jsx';
 import YearEndPayoutPage from './pages/cycles/YearEndPayoutPage.jsx';
+import FreshStartPage from './pages/system/FreshStartPage.jsx';
 import LoanSettingsPage from './pages/loans/LoanSettingsPage.jsx';
 import MyLoansPage from './pages/loans/MyLoansPage.jsx';
 import ApplyLoanPage from './pages/loans/ApplyLoanPage.jsx';
@@ -90,6 +91,7 @@ export default function App() {
               <Route element={<ProtectedRoute roles={['admin']} />}>
                 <Route path="/settings/users" element={<UsersPage />} />
                 <Route path="/cash" element={<CashEntriesPage />} />
+                <Route path="/settings/fresh-start" element={<FreshStartPage />} />
               </Route>
             </Route>
           </Route>

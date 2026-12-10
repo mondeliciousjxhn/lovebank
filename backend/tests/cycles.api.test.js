@@ -201,14 +201,12 @@ async function main() {
       'cash_on_hand', 'total_contributions', 'total_heads', 'dividend_per_head']) assert.ok(k in d.cycle, k);
     assert.equal(d.cycle.total_loans, '500.00'); // only LN is in the current cycle
   });
-  await run.check('members: only their own estimate; staff pages are refused', async () => {
+  await run.check('members see no year-end payout at all (Phase 13.1): every cycle address is refused', async () => {
     assert.equal((await memberA.get('/cycles/current')).status, 403);
     assert.equal((await memberA.get(`/cycles/${Y0}/payouts`)).status, 403);
-    const mine = (await memberA.get('/cycles/mine')).body;
-    assert.equal(mine.cycle_year, Y1);
-    assert.ok(!('members' in mine));
+    assert.equal((await memberA.get('/cycles/mine')).status, 403);
     const d = (await memberA.get('/dashboard/member')).body;
-    assert.equal(d.cycle.cycle_year, Y1);
+    assert.ok(!('cycle' in d));
   });
 
   // ---------------------------------------------------------------------------------------
@@ -292,15 +290,13 @@ async function main() {
 
   run.section('Vouchers');
   const payoutOf = (m) => closed.members.find((x) => x.member_number === m.member_number);
-  await run.check('staff print any voucher (PDF); members only their own', async () => {
+  await run.check('staff print any voucher (PDF); members cannot, not even their own', async () => {
     const v = await download(adminToken, `/cycles/payouts/${payoutOf(A).id}/voucher`);
     assert.equal(v.status, 200);
     assert.equal(v.body.slice(0, 4).toString(), '%PDF');
-    assert.equal((await download(tokenA, `/cycles/mine/payouts/${payoutOf(A).id}/voucher`)).status, 200);
-    assert.equal((await download(tokenA, `/cycles/mine/payouts/${payoutOf(B).id}/voucher`)).status, 404);
+    assert.equal((await download(tokenA, `/cycles/mine/payouts/${payoutOf(A).id}/voucher`)).status, 403);
     assert.equal((await download(tokenA, `/cycles/payouts/${payoutOf(A).id}/voucher`)).status, 403);
-    const mine = (await memberB.get('/cycles/mine')).body;
-    assert.deepEqual(mine.payouts.map((p) => p.voucher_number), [payoutOf(B).voucher_number]);
+    assert.equal((await memberB.get('/cycles/mine')).status, 403);
   });
   await run.check('the payout list downloads as PDF and Excel', async () => {
     const pdf = await download(adminToken, `/cycles/${Y0}/payouts/export?format=pdf`);

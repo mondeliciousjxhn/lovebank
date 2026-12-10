@@ -7,6 +7,5 @@ export const closeCycle = (year) => api.post(`/cycles/${year}/close`, { confirm:
 export const voidPayout = (id, reason) => api.post(`/cycles/payouts/${id}/void`, { reason }).then((r) => r.data);
 export const exportPayouts = (year, format) => download(`/cycles/${year}/payouts/export`, { format });
 
-// Members use the "mine" address: the server checks the voucher is theirs.
-export const downloadVoucher = (id, { mine = false } = {}) =>
-  download(`/cycles/${mine ? 'mine/' : ''}payouts/${id}/voucher`, { format: 'pdf' });
+// Year-end payouts are for Admin and Moderator only.
+export const downloadVoucher = (id) => download(`/cycles/payouts/${id}/voucher`, { format: 'pdf' });

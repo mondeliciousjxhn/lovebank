@@ -13,7 +13,6 @@ import ChartCard, { DataTable } from '../../components/charts/ChartCard.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
 import { monthLabel, shortMonth, SERIES } from '../../components/charts/chartUtils';
-import MemberCycleCard from '../../components/cycles/MemberCycleCard.jsx';
 
 const pesoCol = (key, label) => ({ key, label, right: true, format: formatPeso });
 
@@ -113,8 +112,6 @@ export default function MemberDashboard() {
             </div>
           </div>
         </div>
-
-        <MemberCycleCard cycle={data.cycle} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           <SummaryCard label="Outstanding Loan Balance" value={formatPeso(c.outstanding_balance)} icon={Wallet} to="/my/loans"

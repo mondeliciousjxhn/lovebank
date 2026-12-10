@@ -81,14 +81,13 @@ async function member(userId) {
   const headValue = (await settingsModel.getValue('head_value')) || '0';
   const perCutoffCents = profile.number_of_heads * toCents(headValue);
 
-  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds, cycle] = await Promise.all([
+  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds] = await Promise.all([
     dashboardModel.memberCards(profile.id, range),
     dashboardModel.memberMonthlyContributions(profile.id, today),
     dashboardModel.collectionPerformance(today, profile.id),
     dashboardModel.contributionStatusBreakdown(today, profile.id),
     dashboardModel.memberLoanBalanceHistory(profile.id, today),
     dashboardModel.memberActiveLoanIds(profile.id),
-    cycleService.forMember(profile.id),
   ]);
 
   const cutoff = nextCutoff(today);
@@ -133,7 +132,6 @@ async function member(userId) {
       status: cutoffRecord ? cutoffRecord.status : null,
     },
     nextInstallment,
-    cycle,
     charts: {
       monthly: monthly.map((r) => moneyFields(r, ['paid', 'expected', 'actual'])),
       collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),

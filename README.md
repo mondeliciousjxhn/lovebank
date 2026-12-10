@@ -120,8 +120,18 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
   The loan balance is settled from the payout (loan payment "Deducted from payout"), the net payout leaves
   the cash ledger, and each member gets a **Payout Voucher** (`PV-YYYY-NNNNNN`). The cycle's
   contributions are then locked. A wrong voucher can be voided (the cash goes back; the loan settlement stays).
-- Members see their estimate and past vouchers on their dashboard.
+- Members do not see year-end payouts (Phase 13.1): only their contributions and loans.
 - Migration `012_cycles.sql`. No new npm packages.
+
+## Fresh Start (Phase 13.1)
+
+- **Administration > Fresh Start** (Admin only) deletes all money records: contributions, cutoffs, loans
+  (with payments, adjustments, instalments, applications), the cash ledger, receipt records, payouts and
+  closed cycles. Logins, members (with heads), settings and all numbering are kept.
+- Type `FRESH START` and your password. Optional tick-box: also clear the audit logs. The Fresh Start
+  itself is always written to the audit log. Everything happens in one step: if anything fails, nothing is deleted.
+- **On the live site run `npm run prod:backup` first.** Backups now include receipts, closed cycles
+  and payouts, and a restore keeps the original receipt numbers.
 
 ## Going online (Phase 8)
 

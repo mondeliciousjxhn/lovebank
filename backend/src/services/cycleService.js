@@ -14,7 +14,6 @@ const L = require('../utils/labels');
 const cycleModel = require('../models/cycleModel');
 const cashModel = require('../models/cashModel');
 const loanModel = require('../models/loanModel');
-const memberModel = require('../models/memberModel');
 const settingsModel = require('../models/settingsModel');
 const loanService = require('./loanService');
 const { ensureGenerated } = require('./contributionGenerationService');
@@ -112,8 +111,9 @@ function figureFields(year, fig, computed) {
 // Figures for the staff dashboard: the current cycle.
 async function summary() {
   const { year } = await currentCycleYear();
-  const [fig, rows] = await Promise.all([cycleModel.figures(year), cycleModel.memberRows(year)]);
-  return figureFields(year, fig, compute(fig, rows));
+  const [fig, heads] = await Promise.all([cycleModel.figures(year), cycleModel.totalHeads(year)]);
+  const dividend = heads ? Math.round((toCents(fig.total_contributions) + toCents(fig.total_interest)) / heads) : 0;
+  return figureFields(year, fig, { totalHeads: heads, dividendPerHead: dividend });
 }
 
 // Why a cycle cannot be closed yet (null = it can be closed).
@@ -374,48 +374,10 @@ async function voidPayout(id, reason, actor, ip) {
   return payoutPage(payout.cycle_year);
 }
 
-// ---- members
-
-// The member's own estimate for the current cycle, and their past payouts.
-async function forMember(memberId) {
-  const { year } = await currentCycleYear();
-  const [fig, all] = await Promise.all([cycleModel.figures(year), cycleModel.memberRows(year)]);
-  const computed = compute(fig, all);
-  const mine = computed.members.find((m) => String(m.member_id) === String(memberId)) || null;
-  const payouts = (await cycleModel.listPayoutsForMember(memberId)).map(payoutMoney);
-  return {
-    cycle_year: year,
-    start_date: cycleRange(year).start,
-    end_date: cycleRange(year).end,
-    dividend_per_head: peso(computed.dividendPerHead),
-    estimate: mine && {
-      heads: mine.heads,
-      contributed: mine.contributed,
-      interest_share: mine.interest_share,
-      loan_balance: mine.loan_balance,
-      loan_deduction: mine.loan_deduction,
-      expected_payout: mine.net_payout,
-    },
-    payouts,
-  };
-}
-
-async function forUser(userId) {
-  const member = await memberModel.findByUserId(userId);
-  if (!member) throw new AppError('Member profile not found.', 404, 'NOT_FOUND');
-  return forMember(member.id);
-}
-
 // ---- documents
 
-async function voucher(id, { userId = null } = {}) {
-  let memberId = null;
-  if (userId) {
-    const member = await memberModel.findByUserId(userId);
-    if (!member) throw new AppError('Member profile not found.', 404, 'NOT_FOUND');
-    memberId = member.id;
-  }
-  const p = await cycleModel.findPayout(id, { memberId });
+async function voucher(id) {
+  const p = await cycleModel.findPayout(id);
   if (!p) throw new AppError('Payout not found.', 404, 'NOT_FOUND');
   const deductions = await cycleModel.deductionsForPayout(p.voucher_number);
   return { ...payoutMoney(p), closed_at: p.closed_at, dividend_per_head: p.dividend_per_head, deductions };
@@ -488,8 +450,6 @@ module.exports = {
   payoutPage,
   closeCycle,
   voidPayout,
-  forMember,
-  forUser,
   voucher,
   payoutReport,
 };

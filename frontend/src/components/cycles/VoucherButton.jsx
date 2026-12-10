@@ -5,13 +5,13 @@ import { getErrorMessage } from '../../utils/errors';
 import useToast from '../../hooks/useToast';
 
 // Shows a payout's voucher number; clicking it downloads the Payout Voucher (PDF).
-export default function VoucherButton({ payout, mine = false }) {
+export default function VoucherButton({ payout }) {
   const [busy, setBusy] = useState(false);
   const { notify } = useToast();
   const run = async () => {
     setBusy(true);
     try {
-      await downloadVoucher(payout.id, { mine });
+      await downloadVoucher(payout.id);
       notify(`Voucher ${payout.voucher_number} downloaded.`);
     } catch (err) {
       notify(getErrorMessage(err), 'error');

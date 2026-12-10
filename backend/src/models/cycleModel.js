@@ -73,6 +73,18 @@ async function memberRows(cycleYear, client, { memberId = null } = {}) {
   return rows;
 }
 
+// Total Heads of the cycle: each member's Heads on their last cutoff of the cycle.
+async function totalHeads(cycleYear) {
+  const { rows } = await pool.query(
+    `SELECT COALESCE(SUM(heads), 0)::int AS heads FROM (
+       SELECT DISTINCT ON (c.member_id) c.number_of_heads_snapshot AS heads
+         FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
+        WHERE p.year = $1 ORDER BY c.member_id, p.cutoff_date DESC) last`,
+    [cycleYear]
+  );
+  return rows[0].heads;
+}
+
 async function findCycle(cycleYear, client) {
   const { rows } = await run(client).query(
     `SELECT cy.*, u.username AS closed_by_username
@@ -142,11 +154,6 @@ async function listPayouts(cycleYear) {
   return rows;
 }
 
-async function listPayoutsForMember(memberId) {
-  const { rows } = await pool.query(`${PAYOUT_SELECT} WHERE cpo.member_id = $1 ORDER BY cpo.cycle_year DESC`, [memberId]);
-  return rows;
-}
-
 // memberId limits the search to one member's payouts (members only see their own).
 async function findPayout(id, { memberId = null } = {}, client = null) {
   const { rows } = await run(client).query(
@@ -197,6 +204,7 @@ async function deductionsForPayout(voucherNumber) {
 module.exports = {
   figures,
   memberRows,
+  totalHeads,
   findCycle,
   closedYears,
   isClosed,
@@ -204,7 +212,6 @@ module.exports = {
   nextVoucherNumber,
   insertPayout,
   listPayouts,
-  listPayoutsForMember,
   findPayout,
   lockPayout,
   voidPayout,

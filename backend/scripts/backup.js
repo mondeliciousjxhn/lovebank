@@ -34,15 +34,16 @@ async function main() {
       let lastId = 0;
       let total = 0;
       for (;;) {
-        // Every backed-up table has a numeric "id" primary key; read in id order, 2,000 rows at a time.
+        // Every backed-up table has a numeric key (usually "id"); read in key order, 2,000 rows at a time.
+        const key = TABLES.keyOf(table);
         const { rows } = await client.query(
-          `SELECT id, row_to_json(t)::text AS j FROM ${table} t WHERE id > $1 ORDER BY id LIMIT ${BATCH}`,
+          `SELECT ${key} AS k, row_to_json(t)::text AS j FROM ${table} t WHERE ${key} > $1 ORDER BY ${key} LIMIT ${BATCH}`,
           [lastId]
         );
         if (rows.length === 0) break;
         for (const r of rows) gz.write(`${r.j}\n`);
         total += rows.length;
-        lastId = rows[rows.length - 1].id;
+        lastId = rows[rows.length - 1].k;
       }
       gz.end();
       await new Promise((resolve, reject) => { file.on('finish', resolve); file.on('error', reject); });

@@ -43,6 +43,9 @@ async function main() {
       throw new Error(`The database migrations do not match the backup.\n  Backup:   ${manifest.migrations.join(', ')}\n`
         + `  Database: ${migrations.join(', ') || '(none)'}\nRun "npm run migrate" with the same LoveBank version first.`);
     }
+    // Backups made before Phase 13.1 do not contain the receipt and year-end tables.
+    const tables = TABLES.filter((t) => t in manifest.counts);
+    const hasReceipts = 'receipts' in manifest.counts;
     // 2. Empty? (system_settings is filled by the migrations and is replaced.)
     for (const table of TABLES.filter((t) => t !== 'system_settings')) {
       const { rows } = await client.query(`SELECT EXISTS (SELECT 1 FROM ${table}) AS has`);
@@ -52,9 +55,15 @@ async function main() {
     await client.query('BEGIN');
     // updated_at triggers would overwrite the saved times; switch them off for this transaction only.
     await client.query('ALTER TABLE loans DISABLE TRIGGER loans_set_updated_at');
+    // The backup has its own receipts (with their original numbers): do not issue new ones.
+    // Older backups have none, so then the payments get new receipt numbers as they are loaded.
+    if (hasReceipts) {
+      await client.query('ALTER TABLE contribution_payments DISABLE TRIGGER contribution_payments_issue_receipt');
+      await client.query('ALTER TABLE loan_payments DISABLE TRIGGER loan_payments_issue_receipt');
+    }
     await client.query('DELETE FROM system_settings');
     let loanLinks = [];
-    for (const table of TABLES) {
+    for (const table of tables) {
       let lines = readLines(path.join(dir, `${table}.jsonl.gz`));
       if (lines.length !== manifest.counts[table]) {
         throw new Error(`${table}: the file has ${lines.length} rows but the manifest says ${manifest.counts[table]}. The backup may be damaged.`);
@@ -77,8 +86,12 @@ async function main() {
       console.log(`  ${table.padEnd(22)} ${String(lines.length).padStart(7)} rows`);
     }
     await client.query('ALTER TABLE loans ENABLE TRIGGER loans_set_updated_at');
+    if (hasReceipts) {
+      await client.query('ALTER TABLE contribution_payments ENABLE TRIGGER contribution_payments_issue_receipt');
+      await client.query('ALTER TABLE loan_payments ENABLE TRIGGER loan_payments_issue_receipt');
+    }
     // New records must get ids after the restored ones.
-    for (const table of TABLES) {
+    for (const table of tables.filter((t) => TABLES.keyOf(t) === 'id')) {
       await client.query(
         `SELECT setval(pg_get_serial_sequence('${table}', 'id'), COALESCE((SELECT MAX(id) FROM ${table}), 0) + 1, false)`
       );
