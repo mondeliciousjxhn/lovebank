@@ -24,3 +24,7 @@ export const getMyProfile = () => api.get('/members/me').then((r) => r.data);
 
 export const updateMyProfile = (payload) =>
   api.patch('/members/me', payload).then((r) => r.data.member);
+
+// Phase 14: advance contributions for the current cycle (staff).
+export const getAdvanceSummary = (id) => api.get(`/members/${id}/advance`).then((r) => r.data);
+export const recordAdvance = (id, payload) => api.post(`/members/${id}/advance`, payload).then((r) => r.data);

@@ -12,6 +12,7 @@ const { cutoffDate, openDate, dueDate, monthsBetween } = require('../utils/dates
 //   - Cutoffs whose due date already passed with nothing paid start as "No Contribution".
 //   - Nothing is created for cutoffs before the first cycle ("cycle_start_year", 2027).
 //   - December's cutoffs open on 16 November and are due on 30 November.
+//   - A member who pays in advance may already have records for future cutoffs (Phase 14).
 async function ensureGenerated() {
   const client = await pool.connect();
   try {
@@ -41,10 +42,11 @@ async function ensureGenerated() {
         for (const cutoffNumber of [1, 2]) {
           if (openDate(year, month, cutoffNumber) > today) continue;
           const result = await client.query(
-            `INSERT INTO contribution_periods (year, month, cutoff_number, cutoff_date, due_date)
-             VALUES ($1, $2, $3, $4, $5)
+            `INSERT INTO contribution_periods (year, month, cutoff_number, cutoff_date, due_date, opens_on)
+             VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT (year, month, cutoff_number) DO NOTHING`,
-            [year, month, cutoffNumber, cutoffDate(year, month, cutoffNumber), dueDate(year, month, cutoffNumber)]
+            [year, month, cutoffNumber, cutoffDate(year, month, cutoffNumber), dueDate(year, month, cutoffNumber),
+              openDate(year, month, cutoffNumber)]
           );
           periodsCreated += result.rowCount;
         }
@@ -62,6 +64,9 @@ async function ensureGenerated() {
             AND m.deleted_at IS NULL
             AND p.cutoff_date >= m.contribution_start_date
             AND p.year >= $3
+            -- A cutoff created early for one member's advance payment (Phase 14) is not
+            -- given to everyone else until it opens.
+            AND p.opens_on <= $2::date
          ON CONFLICT (member_id, contribution_period_id) DO NOTHING`,
         [headValue, today, firstYear]
       );

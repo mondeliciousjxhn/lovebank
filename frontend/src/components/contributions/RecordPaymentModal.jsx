@@ -74,7 +74,7 @@ export default function RecordPaymentModal({ contribution, onClose, onSaved }) {
           <div>
             <label className={label} htmlFor="pay-method">Payment method</label>
             <select id="pay-method" className={inputClass} value={method} onChange={(e) => setMethod(e.target.value)}>
-              {Object.entries(METHOD_LABELS).map(([value, text]) => (
+              {Object.entries(METHOD_LABELS).filter(([value]) => value !== 'payout_deduction').map(([value, text]) => (
                 <option key={value} value={value}>{text}</option>
               ))}
             </select>

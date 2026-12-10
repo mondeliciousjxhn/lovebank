@@ -1,6 +1,7 @@
 // The tables in a LoveBank backup, in the order they must be restored (parents before children).
 // schema_migrations is not copied: the target database runs the migrations itself.
-// (Phase 13.1: receipts and the year-end tables were added; older backups simply do not have them.)
+// (Phase 13.1: receipts and the year-end tables were added; Phase 14: advance payments.
+//  Older backups simply do not have them.)
 const TABLES = [
   'users',
   'system_settings',
@@ -9,6 +10,7 @@ const TABLES = [
   'member_head_history',
   'contribution_periods',
   'contributions',
+  'contribution_advances',
   'contribution_payments',
   'loans',
   'loan_applications',

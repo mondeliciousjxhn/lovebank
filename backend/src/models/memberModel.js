@@ -4,7 +4,7 @@ const run = (client) => client || pool;
 
 const SELECT_FIELDS = `
   m.id, m.user_id, m.member_number, m.first_name, m.middle_name, m.last_name,
-  m.contact_number, m.email, m.address, m.number_of_heads, m.date_registered,
+  m.contact_number, m.email, m.address, m.number_of_heads, m.date_registered, m.contribution_start_date,
   m.status, m.registered_by, m.created_at, m.updated_at,
   u.username, u.must_change_password, u.last_login_at,
   rb.username AS registered_by_username

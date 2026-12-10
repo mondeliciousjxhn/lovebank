@@ -404,4 +404,5 @@ module.exports = {
   markNoContribution,
   clearNoContributionMark,
   generateNow,
+  recompute,
 };

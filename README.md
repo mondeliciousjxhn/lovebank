@@ -133,6 +133,20 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - **On the live site run `npm run prod:backup` first.** Backups now include receipts, closed cycles
   and payouts, and a restore keeps the original receipt numbers.
 
+## Advance payments, Heads lock and trends (Phase 14)
+
+- **Members > (member) > Advance payment** (Admin or Moderator): a member pays ahead for the current
+  cycle. The amount pays the next cutoffs that are not yet due, earliest first; each cutoff gets its own
+  payment, receipt and cash-ledger row, so it shows as Paid straight away.
+- The most a member can ever pay for a cycle is Heads x head value x the cycle's cutoffs
+  (2 cutoffs x 12 months = 24). Example: 2 Heads x P500 x 24 = P24,000.
+- Cutoffs already past due are not paid from an advance: record those with the normal payment.
+- **Heads cannot be changed while a cycle is running** (1 January until the cycle is closed). They can be
+  changed before the first cycle, after closing, and from 16 to 31 December.
+- Members see a progress bar on their dashboard: how much of this cycle they have paid.
+- Staff dashboard: **Cash on hand** per month, and **Members who are behind** (missed cutoffs and
+  overdue loans, most owed first).
+
 ## Going online (Phase 8)
 
 Step-by-step guide: **`docs/DEPLOYMENT.md`** (GitHub, Supabase, Render, Netlify, backups, go-live checklist).

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil, Layers, KeyRound, Power } from 'lucide-react';
+import { ArrowLeft, Pencil, Layers, KeyRound, Power, CalendarPlus } from 'lucide-react';
 import { getMember, setMemberStatus } from '../../services/memberApi';
 import { getErrorMessage } from '../../utils/errors';
 import { formatDate, formatDateTime, fullName } from '../../utils/format';
@@ -10,13 +10,14 @@ import ContributionSummary from '../../components/members/ContributionSummary.js
 import EditMemberModal from '../../components/members/EditMemberModal.jsx';
 import ChangeHeadsModal from '../../components/members/ChangeHeadsModal.jsx';
 import ResetPasswordModal from '../../components/members/ResetPasswordModal.jsx';
+import AdvancePaymentModal from '../../components/members/AdvancePaymentModal.jsx';
 import MemberContributionsPanel from '../../components/contributions/MemberContributionsPanel.jsx';
 import MemberLoansPanel from '../../components/loans/MemberLoansPanel.jsx';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
 import StatementCard from '../../components/documents/StatementCard.jsx';
 
 const actionButton =
-  'inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-700';
+  'inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:border-slate-600 dark:hover:bg-slate-700';
 
 function Field({ label, children }) {
   return (
@@ -35,7 +36,8 @@ export default function MemberDetailsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(location.state?.notice || '');
 
-  const [modal, setModal] = useState(null); // 'edit' | 'heads' | 'reset' | 'status'
+  const [modal, setModal] = useState(null); // 'edit' | 'heads' | 'reset' | 'status' | 'advance'
+  const [refreshKey, setRefreshKey] = useState(0);
   const [statusBusy, setStatusBusy] = useState(false);
   const [statusError, setStatusError] = useState('');
 
@@ -94,7 +96,7 @@ export default function MemberDetailsPage() {
     );
   }
 
-  const { member, contribution, headHistory } = detail;
+  const { member, contribution, headHistory, heads_locked: headsLocked } = detail;
   const isActive = member.status === 'active';
 
   return (
@@ -122,7 +124,13 @@ export default function MemberDetailsPage() {
           <button className={actionButton} onClick={() => setModal('edit')}>
             <Pencil className="h-4 w-4" /> Edit info
           </button>
-          <button className={actionButton} onClick={() => setModal('heads')}>
+          {isActive && (
+            <button className={actionButton} onClick={() => setModal('advance')}>
+              <CalendarPlus className="h-4 w-4" /> Advance payment
+            </button>
+          )}
+          <button className={actionButton} onClick={() => setModal('heads')} disabled={Boolean(headsLocked)}
+            title={headsLocked || undefined}>
             <Layers className="h-4 w-4" /> Change Heads
           </button>
           <button className={actionButton} onClick={() => setModal('reset')}>
@@ -154,6 +162,11 @@ export default function MemberDetailsPage() {
         <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
           <h2 className="mb-4 font-semibold">Contribution</h2>
           <ContributionSummary contribution={contribution} />
+          {headsLocked && (
+            <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300" data-testid="heads-locked">
+              {headsLocked}
+            </p>
+          )}
         </section>
       </div>
 
@@ -185,7 +198,7 @@ export default function MemberDetailsPage() {
         </div>
       </section>
 
-      <MemberContributionsPanel memberId={member.id} />
+      <MemberContributionsPanel key={refreshKey} memberId={member.id} />
 
       <MemberLoansPanel memberId={member.id} memberActive={isActive} />
 
@@ -193,6 +206,10 @@ export default function MemberDetailsPage() {
 
       {modal === 'edit' && (
         <EditMemberModal member={member} onClose={closeModal} onSaved={afterSave('Member information updated.')} />
+      )}
+      {modal === 'advance' && (
+        <AdvancePaymentModal member={member} onClose={closeModal}
+          onSaved={async (message) => { closeModal(); setNotice(message); setRefreshKey((k) => k + 1); await load(); }} />
       )}
       {modal === 'heads' && (
         <ChangeHeadsModal

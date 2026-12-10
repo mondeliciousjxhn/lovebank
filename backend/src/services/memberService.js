@@ -90,11 +90,12 @@ async function listMembers(filters) {
 async function getMemberDetail(id) {
   const member = await memberModel.findById(id);
   if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
-  const [contribution, headHistory] = await Promise.all([
+  const [contribution, headHistory, headsLocked] = await Promise.all([
     buildContribution(member),
     memberModel.listHeadHistory(id),
+    headsLockReason(),
   ]);
-  return { member, contribution, headHistory };
+  return { member, contribution, headHistory, heads_locked: headsLocked };
 }
 
 async function registerMember(data, actor, ip) {
@@ -185,8 +186,29 @@ async function updateMember(id, changes, actor, ip) {
   });
 }
 
+// Phase 14: Heads cannot change while a cycle is running (from 1 January until the cycle is
+// closed). Returns the reason, or null when a change is allowed (before the first cycle,
+// after the cycle is closed, or from 16 to 31 December).
+async function headsLockReason(client = pool) {
+  const { rows } = await client.query(
+    `SELECT (NOW() AT TIME ZONE 'Asia/Manila')::date::text AS today,
+            (SELECT setting_value FROM system_settings WHERE setting_key = 'cycle_start_year') AS first`
+  );
+  const { today } = rows[0];
+  const first = Number(rows[0].first) || 2027;
+  const year = Number(today.slice(0, 4));
+  if (year < first || today.slice(5) > '12-15') return null;
+  const closed = await client.query('SELECT 1 FROM cycles WHERE cycle_year = $1', [year]);
+  if (closed.rows.length) return null;
+  return `Heads cannot be changed while the ${year} cycle is running. They can be changed again after the cycle is closed (from 16 December).`;
+}
+
 async function changeHeads(id, newHeads, reason, actor, ip) {
   return withTransaction(async (client) => {
+    // The cycle lock, shared: a cycle cannot be closed halfway through this change.
+    await client.query('SELECT pg_advisory_xact_lock_shared(412003)');
+    const locked = await headsLockReason(client);
+    if (locked) throw new AppError(locked, 409, 'HEADS_LOCKED');
     const member = await memberModel.findById(id, client, { lock: true });
     if (!member) throw new AppError('Member not found.', 404, 'NOT_FOUND');
     if (member.number_of_heads === newHeads) {

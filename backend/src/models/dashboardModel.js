@@ -64,13 +64,18 @@ async function monthlyTrends(today) {
          FROM loans WHERE release_date IS NOT NULL AND status <> 'cancelled' GROUP BY 1
      ),
      repay AS (
+       -- Deductions from a year-end payout move no cash, so they are not repayments here.
        SELECT to_char(payment_date, 'YYYY-MM') AS month, SUM(amount) AS total
-         FROM loan_payments WHERE is_void = FALSE GROUP BY 1
+         FROM loan_payments WHERE is_void = FALSE AND payment_method <> 'payout_deduction' GROUP BY 1
      )
      SELECT months.month,
             COALESCE(contrib.total, 0) AS contributions,
             COALESCE(releases.total, 0) AS loan_releases,
-            COALESCE(repay.total, 0) AS loan_repayments
+            COALESCE(repay.total, 0) AS loan_repayments,
+            -- Cash on hand at the end of the month (the whole ledger up to that day).
+            (SELECT COALESCE(SUM(CASE WHEN ct.direction = 'in' THEN ct.amount ELSE -ct.amount END), 0)
+               FROM cash_transactions ct
+              WHERE ct.transaction_date < (to_date(months.month, 'YYYY-MM') + INTERVAL '1 month')::date) AS cash_on_hand
        FROM months
        LEFT JOIN contrib ON contrib.month = months.month
        LEFT JOIN releases ON releases.month = months.month
@@ -113,6 +118,36 @@ async function contributionStatusBreakdown(today, memberId = null) {
     [today, memberId]
   );
   return rows;
+}
+
+// Members with past-due unpaid cutoffs (in cycles not yet closed) or overdue loans (top 10, most owed first).
+async function membersBehind(today) {
+  const { rows } = await pool.query(
+    `WITH owed AS (
+       SELECT c.member_id, COUNT(*)::int AS missed_cutoffs, SUM(c.expected_amount - c.actual_amount) AS owed
+         FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
+        WHERE p.due_date < $1::date AND c.actual_amount < c.expected_amount
+          -- Cycles already closed were settled at year-end.
+          AND NOT EXISTS (SELECT 1 FROM cycles cy WHERE cy.cycle_year = p.year)
+        GROUP BY c.member_id
+     ), overdue AS (
+       SELECT l.member_id, COUNT(*)::int AS loans, SUM(${LOAN_BALANCE}) AS balance
+         FROM loans l WHERE l.status = 'overdue'
+        GROUP BY l.member_id
+     )
+     SELECT m.id AS member_id, m.member_number, m.first_name, m.middle_name, m.last_name,
+            COALESCE(o.missed_cutoffs, 0) AS missed_cutoffs, COALESCE(o.owed, 0) AS contribution_owed,
+            COALESCE(d.loans, 0) AS overdue_loans, COALESCE(d.balance, 0) AS loan_overdue_balance,
+            COUNT(*) OVER ()::int AS total
+       FROM members m
+       LEFT JOIN owed o ON o.member_id = m.id
+       LEFT JOIN overdue d ON d.member_id = m.id
+      WHERE m.deleted_at IS NULL AND (o.member_id IS NOT NULL OR d.member_id IS NOT NULL)
+      ORDER BY COALESCE(o.owed, 0) + COALESCE(d.balance, 0) DESC, m.member_number
+      LIMIT 10`,
+    [today]
+  );
+  return { total: rows.length ? rows[0].total : 0, rows: rows.map(({ total, ...r }) => r) };
 }
 
 async function loanStatusBreakdown() {
@@ -308,6 +343,7 @@ async function memberActiveLoanIds(memberId) {
 }
 
 module.exports = {
+  membersBehind,
   staffCards,
   monthlyTrends,
   collectionPerformance,

@@ -7,8 +7,7 @@ const PAYMENT_METHODS = ['cash', 'gcash', 'maya', 'bank_transfer', 'other'];
 const idParam = param('id').isInt({ min: 1 }).withMessage('Invalid record id.');
 const paymentIdParam = param('paymentId').isInt({ min: 1 }).withMessage('Invalid payment id.');
 
-const recordPaymentRules = [
-  idParam,
+const paymentFields = [
   body('amount')
     .custom((value) => isValidAmount(value))
     .withMessage('Amount must be a positive number with at most 2 decimals, for example 500 or 1250.50.'),
@@ -27,6 +26,9 @@ const recordPaymentRules = [
     .isString().trim()
     .isLength({ max: 500 }).withMessage('Remarks must be at most 500 characters.'),
 ];
+const recordPaymentRules = [idParam, ...paymentFields];
+// Phase 14: an advance payment for a member (the id is the member's).
+const advanceRules = [param('id').isInt({ min: 1 }).withMessage('Invalid member id.'), ...paymentFields];
 
 const voidRules = [
   paymentIdParam,
@@ -61,6 +63,7 @@ module.exports = {
   idParam,
   paymentIdParam,
   recordPaymentRules,
+  advanceRules,
   voidRules,
   markRules,
   headValueRules,

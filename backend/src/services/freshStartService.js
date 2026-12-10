@@ -21,6 +21,7 @@ const PHRASE = 'FRESH START';
 const TABLES = [
   ['contributions', 'Contribution records'],
   ['contribution_payments', 'Contribution payments'],
+  ['contribution_advances', 'Advance payments'],
   ['contribution_periods', 'Cutoffs'],
   ['loans', 'Loans'],
   ['loan_payments', 'Loan payments'],

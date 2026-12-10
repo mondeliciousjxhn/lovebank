@@ -13,6 +13,7 @@ import ChartCard, { DataTable } from '../../components/charts/ChartCard.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
 import { monthLabel, shortMonth, SERIES } from '../../components/charts/chartUtils';
+import CycleProgress from '../../components/contributions/CycleProgress.jsx';
 
 const pesoCol = (key, label) => ({ key, label, right: true, format: formatPeso });
 
@@ -68,6 +69,10 @@ export default function MemberDashboard() {
           />
           <QuickActions items={actions} />
         </div>
+
+        {data.cycleProgress && (
+          <CycleProgress progress={data.cycleProgress} today={data.today} className="rounded-2xl bg-white p-5 shadow dark:bg-slate-800" />
+        )}
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className={panel} data-testid="next-cutoff">

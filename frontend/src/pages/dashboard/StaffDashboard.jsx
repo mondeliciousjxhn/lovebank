@@ -7,7 +7,7 @@ import {
 import { getStaffDashboard } from '../../services/dashboardApi';
 import { getErrorMessage } from '../../utils/errors';
 import { formatPeso, formatDate, formatDateTime, fullName, MONTHS } from '../../utils/format';
-import { secondaryButton } from '../../utils/styles';
+import { secondaryButton, cardClass } from '../../utils/styles';
 import useAuth from '../../hooks/useAuth';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
 import HeroBalance from '../../components/dashboard/HeroBalance.jsx';
@@ -144,6 +144,66 @@ export default function StaffDashboard() {
       >
         <TrendChart kind="bar" data={charts.monthly} xKey="month" xFormatter={shortMonth} tooltipLabel={monthLabel} series={trendSeries} />
       </ChartCard>
+
+      <ChartCard
+        title="Cash on hand"
+        subtitle="At the end of each month, last 12 months"
+        table={<DataTable rows={charts.monthly} columns={[
+          { key: 'month', label: 'Month', format: monthLabel }, pesoCol('cash_on_hand', 'Cash on hand'),
+        ]} />}
+      >
+        <TrendChart kind="line" data={charts.monthly} xKey="month" xFormatter={shortMonth} tooltipLabel={monthLabel}
+          series={[{ key: 'cash_on_hand', name: 'Cash on hand', color: SERIES[0] }]} />
+      </ChartCard>
+
+      <section className={`${cardClass} min-w-0`} aria-label="Members who are behind" data-testid="members-behind">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="font-semibold text-slate-900 dark:text-white">Members who are behind</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Cutoffs past their due date that are not fully paid, and overdue loans. Most owed first.
+            </p>
+          </div>
+          {data.behind.total > data.behind.rows.length && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">Showing {data.behind.rows.length} of {data.behind.total}</p>
+          )}
+        </div>
+        {data.behind.rows.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            Nobody is behind. Everyone is up to date.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-no-stack>
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                  <th className="py-1.5 pr-3">Member</th>
+                  <th className="py-1.5 pr-3 text-right">Missed cutoffs</th>
+                  <th className="py-1.5 pr-3 text-right">Contributions owed</th>
+                  <th className="py-1.5 pr-3 text-right">Overdue loans</th>
+                  <th className="py-1.5 pr-3 text-right">Overdue loan balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.behind.rows.map((r) => (
+                  <tr key={r.member_id} className="border-b border-slate-100 dark:border-slate-700/60">
+                    <td className="py-1.5 pr-3">
+                      <Link to={`/members/${r.member_id}`} className="font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">
+                        {fullName(r)}
+                      </Link>{' '}
+                      <span className="font-mono text-xs text-slate-500">{r.member_number}</span>
+                    </td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{r.missed_cutoffs}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{formatPeso(r.contribution_owed)}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{r.overdue_loans}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{formatPeso(r.loan_overdue_balance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

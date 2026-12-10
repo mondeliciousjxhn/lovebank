@@ -210,7 +210,7 @@ async function voidPayment(client, paymentId, { voidedBy, reason }) {
 
 const PAYMENT_SELECT = `
   cp.id, cp.contribution_id, cp.amount, cp.payment_date, cp.payment_method, cp.reference_number,
-  cp.remarks, cp.is_void, cp.voided_at, cp.void_reason, cp.created_at,
+  cp.remarks, cp.is_void, cp.voided_at, cp.void_reason, cp.created_at, cp.advance_id,
   u.username AS recorded_by_username, vu.username AS voided_by_username,
   c.member_id, c.number_of_heads_snapshot, c.expected_amount, c.status AS contribution_status,
   m.member_number, m.first_name, m.middle_name, m.last_name,

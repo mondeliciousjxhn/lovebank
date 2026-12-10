@@ -8,6 +8,7 @@ const settingsModel = require('../models/settingsModel');
 const loanService = require('./loanService');
 const { ensureGenerated } = require('./contributionGenerationService');
 const cycleService = require('./cycleService');
+const advanceService = require('./advanceService');
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -45,7 +46,7 @@ async function staff() {
   await Promise.all([ensureGenerated(), loanService.ensureLoanStatuses()]);
   const today = await getToday();
   const range = monthRange(today);
-  const [cards, trends, performance, contributionStatus, loanStatus, recent, cycle] = await Promise.all([
+  const [cards, trends, performance, contributionStatus, loanStatus, recent, cycle, behind] = await Promise.all([
     dashboardModel.staffCards(range),
     dashboardModel.monthlyTrends(today),
     dashboardModel.collectionPerformance(today),
@@ -53,6 +54,7 @@ async function staff() {
     dashboardModel.loanStatusBreakdown(),
     dashboardModel.recentActivity(),
     cycleService.summary(),
+    dashboardModel.membersBehind(today),
   ]);
   return {
     today,
@@ -63,12 +65,17 @@ async function staff() {
       'cash_balance', 'contributions_this_month', 'loans_released_this_month',
     ]),
     charts: {
-      monthly: trends.map((r) => moneyFields(r, ['contributions', 'loan_releases', 'loan_repayments'])),
+      monthly: trends.map((r) => moneyFields(r, ['contributions', 'loan_releases', 'loan_repayments', 'cash_on_hand'])),
       collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),
       contributionStatus,
       loanStatus,
     },
     recent,
+    // Phase 14: members with missed cutoffs or overdue loans, most owed first.
+    behind: {
+      total: behind.total,
+      rows: behind.rows.map((r) => moneyFields(r, ['contribution_owed', 'loan_overdue_balance'])),
+    },
   };
 }
 
@@ -81,13 +88,14 @@ async function member(userId) {
   const headValue = (await settingsModel.getValue('head_value')) || '0';
   const perCutoffCents = profile.number_of_heads * toCents(headValue);
 
-  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds] = await Promise.all([
+  const [cards, monthly, performance, statusBreakdown, balanceHistory, loanIds, cycleProgress] = await Promise.all([
     dashboardModel.memberCards(profile.id, range),
     dashboardModel.memberMonthlyContributions(profile.id, today),
     dashboardModel.collectionPerformance(today, profile.id),
     dashboardModel.contributionStatusBreakdown(today, profile.id),
     dashboardModel.memberLoanBalanceHistory(profile.id, today),
     dashboardModel.memberActiveLoanIds(profile.id),
+    advanceService.progressForMember(profile),
   ]);
 
   const cutoff = nextCutoff(today);
@@ -132,6 +140,8 @@ async function member(userId) {
       status: cutoffRecord ? cutoffRecord.status : null,
     },
     nextInstallment,
+    // Phase 14: how much of this cycle's contributions the member has paid (advance included).
+    cycleProgress,
     charts: {
       monthly: monthly.map((r) => moneyFields(r, ['paid', 'expected', 'actual'])),
       collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),
