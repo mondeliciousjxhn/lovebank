@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, UserPlus, UserRound, ShieldCheck, LogOut, Menu, X, Sun, Moon, KeyRound,
   ClipboardList, Receipt, SlidersHorizontal, History, PanelLeftClose, PanelLeftOpen,
   HandCoins, FilePlus2, Wallet, Inbox, Settings2, Coins, Send, FileBarChart, ScrollText, ArrowLeftRight,
-  BadgeCheck, Gift, RotateCcw, Info,
+  BadgeCheck, Gift, RotateCcw, Info, ChevronDown,
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
@@ -14,6 +14,17 @@ import Logo, { Emblem } from '../brand/Logo.jsx';
 
 const IDLE_MINUTES = 30;
 const COLLAPSE_KEY = 'amity_sidebar_collapsed';
+// Which menu groups are open (dropdowns), remembered on this device.
+const OPEN_GROUPS_KEY = 'amity_menu_open_groups';
+
+function readOpenGroups() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) || '[]');
+    return Array.isArray(saved) ? saved.filter((g) => typeof g === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 // Sidebar sections. A section only appears for the roles listed in "roles".
 const NAV_SECTIONS = [
@@ -101,11 +112,14 @@ const NAV_SECTIONS = [
 const ROLE_LABELS = { admin: 'Admin', moderator: 'Moderator', member: 'Member' };
 
 // The section heading of the page that is open, shown in the top bar ("Loans", "Reports"...).
+const isItemActive = (item, pathname) =>
+  (item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`));
+
 function currentSection(sections, pathname) {
   let best = null;
   for (const section of sections) {
     for (const item of section.items) {
-      const match = item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+      const match = isItemActive(item, pathname);
       if (match && (!best || item.to.length > best.item.to.length)) best = { section, item };
     }
   }
@@ -113,6 +127,22 @@ function currentSection(sections, pathname) {
 }
 
 function SidebarContent({ sections, collapsed, onNavigate, user }) {
+  const { pathname } = useLocation();
+  // The group of the page that is open opens by itself (you can still close it).
+  const activeGroup = sections.find((s) => s.heading && s.items.some((i) => isItemActive(i, pathname)))?.heading;
+  const [openGroups, setOpenGroups] = useState(() => {
+    const saved = readOpenGroups();
+    return activeGroup && !saved.includes(activeGroup) ? [...saved, activeGroup] : saved;
+  });
+  useEffect(() => {
+    if (activeGroup) setOpenGroups((g) => (g.includes(activeGroup) ? g : [...g, activeGroup]));
+  }, [activeGroup]);
+  useEffect(() => {
+    localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(openGroups));
+  }, [openGroups]);
+  const toggle = (heading) =>
+    setOpenGroups((g) => (g.includes(heading) ? g.filter((x) => x !== heading) : [...g, heading]));
+
   const linkClass = ({ isActive }) =>
     `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 ${
       collapsed ? 'lg:justify-center lg:px-0' : ''
@@ -123,14 +153,26 @@ function SidebarContent({ sections, collapsed, onNavigate, user }) {
     }`;
 
   return (
-    <nav className="space-y-6" aria-label="Main">
-      {sections.map((section, index) => (
+    <nav className="space-y-3" aria-label="Main">
+      {sections.map((section, index) => {
+        const open = !section.heading || openGroups.includes(section.heading);
+        const listId = `menu-group-${index}`;
+        return (
         <div key={section.heading || index} className="space-y-0.5">
           {section.heading && (
-            <p className={`px-3 pb-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold-300/70 ${collapsed ? 'lg:sr-only' : ''}`}>
+            <button
+              type="button"
+              onClick={() => toggle(section.heading)}
+              aria-expanded={open}
+              aria-controls={listId}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold-300/70 transition hover:bg-white/[0.05] hover:text-gold-300 ${collapsed ? 'lg:sr-only' : ''}`}
+            >
               {section.heading}
-            </p>
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
           )}
+          {/* When the sidebar is collapsed to icons, every icon stays visible. */}
+          <div id={listId} className={`space-y-0.5 ${open ? '' : 'hidden'} ${collapsed ? 'lg:block' : ''}`}>
           {section.items.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={linkClass} onClick={onNavigate} title={collapsed ? label : undefined}>
               {({ isActive }) => (
@@ -141,8 +183,10 @@ function SidebarContent({ sections, collapsed, onNavigate, user }) {
               )}
             </NavLink>
           ))}
+          </div>
         </div>
-      ))}
+        );
+      })}
       <span className="sr-only">Signed in as {user.username}</span>
     </nav>
   );
