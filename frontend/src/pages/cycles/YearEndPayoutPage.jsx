@@ -123,8 +123,9 @@ export default function YearEndPayoutPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-xs text-slate-500 dark:text-slate-400">
-          Interest share = total income interest ÷ total heads × the member&apos;s heads (heads on their last cutoff of the cycle).
-          Payout = contributed + interest share − what the member still owes on loans. The loan balance is settled from the payout.
+          Dividend per head = total income interest ÷ total heads. Dividend = dividend per head × the member&apos;s heads
+          (heads on their last cutoff of the cycle). Payout = contributed + dividend − what the member still owes on loans.
+          The loan balance is settled from the payout.
         </p>
         <div className="flex flex-wrap items-start gap-2">
           <ExportButtons onExport={(format) => exportPayouts(year, format)} />
@@ -143,7 +144,7 @@ export default function YearEndPayoutPage() {
               <tr>
                 {closed && <th className={th}>Voucher</th>}
                 <th className={th}>Member</th><th className={`${th} ${num}`}>Heads</th>
-                <th className={`${th} ${num}`}>Contributed</th><th className={`${th} ${num}`}>Interest share</th>
+                <th className={`${th} ${num}`}>Contributed</th><th className={`${th} ${num}`}>Dividend</th>
                 <th className={`${th} ${num}`}>Loan deducted</th><th className={`${th} ${num}`}>Payout</th>
                 <th className={`${th} ${num}`}>Loan left</th>
                 {closed && isAdmin && <th className={th} />}

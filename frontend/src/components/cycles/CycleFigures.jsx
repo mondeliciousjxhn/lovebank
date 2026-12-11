@@ -31,7 +31,7 @@ export default function CycleFigures({ cycle }) {
         <SummaryCard label="Paid Total Loan" value={formatPeso(cycle.loans_paid)} hint="Repaid on this cycle's loans" icon={HandCoins} />
         <SummaryCard label="Cash on Hand" value={formatPeso(cycle.cash_on_hand)} hint="Cash ledger balance" icon={Coins} />
         <SummaryCard label="Total Contributions" value={formatPeso(cycle.total_contributions)} hint={`${cycle.total_heads} head(s)`} icon={PiggyBank} />
-        <SummaryCard label="Dividend per Head" value={formatPeso(cycle.dividend_per_head)} hint="(Contributions + interest) ÷ heads" icon={Gem} accent="brand" />
+        <SummaryCard label="Dividend per Head" value={formatPeso(cycle.dividend_per_head)} hint="Total income interest ÷ heads" icon={Gem} accent="brand" />
       </div>
     </section>
   );

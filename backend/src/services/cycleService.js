@@ -1,9 +1,10 @@
 // Yearly cycles (1 January to 15 December) and the year-end payout.
 //
-//   interest share = total interest of the cycle's loans / total Heads x the member's Heads
-//   payout         = what the member contributed in the cycle + interest share
+//   dividend/head  = total interest of the cycle's loans / total Heads (rounded to the centavo)
+//   dividend       = dividend/head x the member's Heads (stored as interest_share)
+//   payout         = what the member contributed in the cycle + dividend
 //                    - what they still owe on loans (settled from the payout)
-//   dividend/head  = (total contributions + total interest) / total Heads
+// Centavos left over by the rounding stay in cash on hand.
 const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { withTransaction } = require('../utils/transaction');
@@ -45,15 +46,17 @@ function readYear(value) {
   return year;
 }
 
+// Dividend per head, in centavos: total income interest / total Heads.
+const dividendOf = (fig, heads) => (heads ? Math.round(toCents(fig.total_interest) / heads) : 0);
+
 // Works out every member's payout from the figures (all in centavos, then back to pesos).
 function compute(fig, rows) {
-  const interestCents = toCents(fig.total_interest);
-  const contributionCents = toCents(fig.total_contributions);
   const totalHeads = rows.reduce((s, r) => s + Number(r.heads), 0);
+  const dividendPerHead = dividendOf(fig, totalHeads);
   const members = rows.map((r) => {
     const heads = Number(r.heads);
     const contributed = toCents(r.contributed);
-    const share = totalHeads ? Math.round((interestCents * heads) / totalHeads) : 0;
+    const share = dividendPerHead * heads;
     const gross = contributed + share;
     const balance = toCents(r.loan_balance);
     const deduction = Math.min(balance, gross);
@@ -74,7 +77,7 @@ function compute(fig, rows) {
   const sum = (k) => members.reduce((s, m) => s + toCents(m[k]), 0);
   return {
     totalHeads,
-    dividendPerHead: totalHeads ? Math.round((contributionCents + interestCents) / totalHeads) : 0,
+    dividendPerHead,
     members,
     totals: {
       heads: totalHeads,
@@ -116,8 +119,7 @@ function figureFields(year, fig, computed, first) {
 async function summary() {
   const { year, first } = await currentCycleYear();
   const [fig, heads] = await Promise.all([cycleModel.figures(year, loansFrom(year, first)), cycleModel.totalHeads(year)]);
-  const dividend = heads ? Math.round((toCents(fig.total_contributions) + toCents(fig.total_interest)) / heads) : 0;
-  return figureFields(year, fig, { totalHeads: heads, dividendPerHead: dividend }, first);
+  return figureFields(year, fig, { totalHeads: heads, dividendPerHead: dividendOf(fig, heads) }, first);
 }
 
 // Why a cycle cannot be closed yet (null = it can be closed).
@@ -406,7 +408,7 @@ async function payoutReport(yearInput) {
   const columns = [
     ...(closed ? [col('voucher_number', 'Voucher')] : []),
     col('member_number', 'Member No.'), col('member_name', 'Member'), col('heads', 'Heads', 'int'),
-    col('contributed', 'Contributed', 'money'), col('interest_share', 'Interest share', 'money'),
+    col('contributed', 'Contributed', 'money'), col('interest_share', 'Dividend', 'money'),
     col('loan_deduction', 'Loan deducted', 'money'), col('net_payout', 'Payout', 'money'),
     col('loan_left', 'Loan left', 'money'),
   ];
@@ -423,7 +425,7 @@ async function payoutReport(yearInput) {
     sections: [
       {
         title: 'Summary',
-        note: 'Interest share = total income interest / total heads x the member\'s heads. Payout = contributed + interest share - loan balance.',
+        note: 'Dividend per head = total income interest / total heads. Dividend = dividend per head x the member\'s heads. Payout = contributed + dividend - loan balance.',
         columns: [col('item', 'Item'), col('amount', 'Amount', 'money')],
         rows: summaryRows,
         totals: null,

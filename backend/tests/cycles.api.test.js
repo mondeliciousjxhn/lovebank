@@ -148,6 +148,7 @@ async function main() {
          FROM loans l WHERE l.id = $1`, [id]);
     return cents(r.b);
   };
+  const perHead = Math.round(interest / 4); // dividend per head = total income interest / heads (Phase 15.4)
   const totalContrib = cents((await one(
     `SELECT SUM(cp.amount) s FROM contribution_payments cp JOIN contributions c ON c.id = cp.contribution_id
        JOIN contribution_periods p ON p.id = c.contribution_period_id WHERE NOT cp.is_void AND p.year = $1`, [Y0])).s);
@@ -173,14 +174,14 @@ async function main() {
     assert.equal(totalContrib, 450000);
     assert.equal(f.total_contributions, peso(totalContrib));
     assert.equal(f.total_heads, 4);
-    assert.equal(f.dividend_per_head, peso(Math.round((totalContrib + interest) / 4)));
+    assert.equal(f.dividend_per_head, peso(perHead));
     const cash = (await admin.get('/cash/summary')).body.balance;
     assert.equal(f.cash_on_hand, cash);
   });
-  await run.check('payout per member = contributed + interest share - loan balance (all open loans)', async () => {
+  await run.check('payout per member = contributed + dividend (per head x heads) - loan balance (all open loans)', async () => {
     const row = (m) => page.members.find((x) => x.member_id === m.id || String(x.member_id) === String(m.id));
     const a = row(A);
-    const shareA = Math.round((interest * 2) / 4);
+    const shareA = perHead * 2; // dividend = dividend per head x heads
     const balA = await balanceOf(LA.id) + await balanceOf(LN.id);
     assert.equal(a.contributed, '3000.00');
     assert.equal(a.interest_share, peso(shareA));
@@ -189,9 +190,10 @@ async function main() {
     const b = row(B);
     assert.equal(b.contributed, '1000.00');
     assert.equal(b.loan_deduction, '0.00');
-    assert.equal(b.net_payout, peso(100000 + Math.round(interest / 4)));
+    assert.equal(b.net_payout, peso(100000 + perHead));
+    assert.equal(b.interest_share, peso(perHead));
     const c = row(C);
-    const grossC = 50000 + Math.round(interest / 4);
+    const grossC = 50000 + perHead;
     assert.equal(c.loan_deduction, peso(grossC)); // the loan is bigger than the payout
     assert.equal(c.net_payout, '0.00');
     assert.equal(c.loan_left, peso(await balanceOf(LC.id) - grossC));

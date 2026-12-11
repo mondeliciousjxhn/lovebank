@@ -70,7 +70,7 @@ function renderPayoutVoucher(v, { printedAt = new Date() } = {}) {
   y += boxH + 14;
   const rows = [
     ['Contributed in the cycle', formatPeso(v.contributed)],
-    [`Interest share (${v.heads} head${v.heads === 1 ? '' : 's'})`, formatPeso(v.interest_share)],
+    [`Dividend (${v.heads} head${v.heads === 1 ? '' : 's'})`, formatPeso(v.interest_share)],
     ['Total due to member', formatPeso(v.gross)],
     ['Less: loan balance settled', v.loan_deduction === '0.00' ? formatPeso(0) : `- ${formatPeso(v.loan_deduction)}`],
   ];

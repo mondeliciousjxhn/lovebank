@@ -111,12 +111,13 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
   no contribution records are created for earlier cutoffs.
 - December's two cutoffs open on 16 November and are **due on 30 November**, together with the
   30 November cutoff (three cutoffs that day). Late and "No Contribution" follow the due date.
-- Loans released from 16 December belong to the next cycle.
+- Loans released from 16 December belong to the next cycle. The first cycle also counts loans released
+  before it.
 - The staff dashboard shows **This cycle**: total loans of the members, total income interest, total loans &
   interest, balance, paid total loan, cash on hand, total contributions and **dividend per head**
-  = (total contributions + total income interest) ÷ total heads.
+  = total income interest ÷ total heads.
 - **Year-end Payout** page (Reports section): from 15 December an Admin closes the cycle. Each member gets
-  contributed + interest share (total interest ÷ total heads × their heads) − what they still owe on loans.
+  contributed + dividend (dividend per head × their heads) − what they still owe on loans.
   The loan balance is settled from the payout (loan payment "Deducted from payout"), the net payout leaves
   the cash ledger, and each member gets a **Payout Voucher** (`PV-YYYY-NNNNNN`). The cycle's
   contributions are then locked. A wrong voucher can be voided (the cash goes back; the loan settlement stays).
