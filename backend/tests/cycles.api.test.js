@@ -93,7 +93,7 @@ async function main() {
   await pay(C, Y0, 1, 1, '500', `${Y0}-01-15`);
   if (`${Y1}-01-15` <= today) await pay(A, Y1, 1, 1, '1000', `${Y1}-01-15`); // next cycle: not counted
 
-  const LX = await loan(B, '800', `${Y0 - 1}-12-10`, 1); // previous cycle's loan
+  const LX = await loan(B, '800', `${Y0 - 1}-12-10`, 1); // before the first cycle (Y0): counts in Y0 (Phase 15.3)
   await payLoan(LX, `${Y0 - 1}-12-20`);
   const LB = await loan(B, '2000', `${Y0 - 1}-12-20`, 1); // 16-31 December: counts in Y0
   await payLoan(LB, `${Y0}-01-20`);
@@ -135,8 +135,8 @@ async function main() {
   // Expected figures, from separate SQL.
   const loansY0 = (await db.query(
     `SELECT id, principal_amount, interest_amount, total_payable FROM loans
-      WHERE status <> 'cancelled' AND release_date BETWEEN $1 AND $2`,
-    [`${Y0 - 1}-12-16`, `${Y0}-12-15`]
+      WHERE status <> 'cancelled' AND release_date <= $1`,
+    [`${Y0}-12-15`]
   )).rows;
   const interest = loansY0.reduce((s, l) => s + cents(l.interest_amount), 0);
   const principal = loansY0.reduce((s, l) => s + cents(l.principal_amount), 0);
@@ -154,16 +154,18 @@ async function main() {
 
   run.section('Cycle figures');
   let page;
-  await run.check('loans of the cycle: released 16 Dec of the year before to 15 Dec', async () => {
-    assert.deepEqual(loansY0.map((l) => l.id).sort(), [LA.id, LB.id, LC.id].sort());
+  await run.check('first cycle: every loan released up to 15 Dec, earlier ones too', async () => {
+    assert.deepEqual(loansY0.map((l) => l.id).sort(), [LX.id, LA.id, LB.id, LC.id].sort());
     page = (await mod.get(`/cycles/${Y0}/payouts`)).body;
     const f = page.figures;
-    assert.equal(f.loans_count, 3);
+    assert.equal(f.loans_count, 4);
+    assert.equal(f.loans_from, null);
+    assert.equal(f.loans_to, `${Y0}-12-15`);
     assert.equal(f.total_loans, peso(principal));
-    assert.equal(f.total_loans, '8000.00');
+    assert.equal(f.total_loans, '8800.00');
     assert.equal(f.total_interest, peso(interest));
     assert.equal(f.total_loans_interest, peso(principal + interest));
-    assert.equal(f.loans_paid, LB.total_payable);
+    assert.equal(f.loans_paid, peso(cents(LB.total_payable) + cents(LX.total_payable)));
     assert.equal(f.loan_balance, peso(await balanceOf(LA.id) + await balanceOf(LC.id)));
   });
   await run.check('contributions: only payments for the cycle\'s cutoffs; heads; dividend per head', async () => {
@@ -199,7 +201,9 @@ async function main() {
     assert.equal(d.cycle.cycle_year, Y1);
     for (const k of ['total_loans', 'total_interest', 'total_loans_interest', 'loan_balance', 'loans_paid',
       'cash_on_hand', 'total_contributions', 'total_heads', 'dividend_per_head']) assert.ok(k in d.cycle, k);
-    assert.equal(d.cycle.total_loans, '500.00'); // only LN is in the current cycle
+    assert.equal(d.cycle.total_loans, '500.00'); // later cycles: 16 Dec to 15 Dec, only LN
+    assert.equal(d.cycle.loans_count, 1);
+    assert.equal(d.cycle.loans_from, `${Y0}-12-16`);
   });
   await run.check('members see no year-end payout at all (Phase 13.1): every cycle address is refused', async () => {
     assert.equal((await memberA.get('/cycles/current')).status, 403);

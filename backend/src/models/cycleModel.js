@@ -11,16 +11,18 @@ const LOAN_BALANCE = `
 `;
 const OPEN_LOAN = "('released', 'partially_paid', 'overdue')";
 
-// Loans that belong to a cycle: released from 16 December of the year before up to
-// 15 December of the cycle year (not cancelled).
+// Loans that belong to a cycle: released from $2 (16 December of the year before) up to
+// 15 December of the cycle year (not cancelled). $2 is NULL for the first cycle, which also
+// takes every loan released before it (there is no earlier cycle to count them in).
 const CYCLE_LOANS = `
   FROM loans l
  WHERE l.release_date IS NOT NULL AND l.status <> 'cancelled'
-   AND l.release_date BETWEEN make_date($1::int - 1, 12, 16) AND make_date($1::int, 12, 15)
+   AND ($2::date IS NULL OR l.release_date >= $2::date)
+   AND l.release_date <= make_date($1::int, 12, 15)
 `;
 
 // The cycle's loan figures, contribution total and cash on hand, all in one query.
-async function figures(cycleYear, client) {
+async function figures(cycleYear, loansFrom, client) {
   const { rows } = await run(client).query(
     `SELECT
        (SELECT COUNT(*)::int ${CYCLE_LOANS}) AS loans_count,
@@ -35,7 +37,7 @@ async function figures(cycleYear, client) {
          WHERE cp.is_void = FALSE AND p.year = $1) AS total_contributions,
        (SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 0)
           FROM cash_transactions) AS cash_on_hand`,
-    [cycleYear]
+    [cycleYear, loansFrom]
   );
   return rows[0];
 }

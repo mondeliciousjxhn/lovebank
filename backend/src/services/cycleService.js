@@ -34,6 +34,9 @@ async function currentCycleYear(client) {
   return { today, first, year: Math.max(cycleYearOf(today), first) };
 }
 
+// First day a cycle's loans may be released; null = no start (the first cycle takes earlier loans too).
+const loansFrom = (year, first) => (year === first ? null : `${year - 1}-12-16`);
+
 function readYear(value) {
   const year = Number(value);
   if (!Number.isInteger(year) || year < 2000 || year > 2100) {
@@ -86,7 +89,7 @@ function compute(fig, rows) {
   };
 }
 
-function figureFields(year, fig, computed) {
+function figureFields(year, fig, computed, first) {
   const { start, end } = cycleRange(year);
   const totalLoans = toCents(fig.total_loans);
   const totalInterest = toCents(fig.total_interest);
@@ -94,7 +97,8 @@ function figureFields(year, fig, computed) {
     cycle_year: year,
     start_date: start,
     end_date: end,
-    loans_from: `${year - 1}-12-16`,
+    loans_from: loansFrom(year, first),
+    loans_to: end,
     loans_count: fig.loans_count,
     total_loans: peso(totalLoans),
     total_interest: peso(totalInterest),
@@ -110,10 +114,10 @@ function figureFields(year, fig, computed) {
 
 // Figures for the staff dashboard: the current cycle.
 async function summary() {
-  const { year } = await currentCycleYear();
-  const [fig, heads] = await Promise.all([cycleModel.figures(year), cycleModel.totalHeads(year)]);
+  const { year, first } = await currentCycleYear();
+  const [fig, heads] = await Promise.all([cycleModel.figures(year, loansFrom(year, first)), cycleModel.totalHeads(year)]);
   const dividend = heads ? Math.round((toCents(fig.total_contributions) + toCents(fig.total_interest)) / heads) : 0;
-  return figureFields(year, fig, { totalHeads: heads, dividendPerHead: dividend });
+  return figureFields(year, fig, { totalHeads: heads, dividendPerHead: dividend }, first);
 }
 
 // Why a cycle cannot be closed yet (null = it can be closed).
@@ -194,7 +198,7 @@ async function payoutPage(yearInput) {
       close_blocker: `The ${year} cycle is closed.`,
     };
   }
-  const [fig, rows] = await Promise.all([cycleModel.figures(year), cycleModel.memberRows(year)]);
+  const [fig, rows] = await Promise.all([cycleModel.figures(year, loansFrom(year, first)), cycleModel.memberRows(year)]);
   const computed = compute(fig, rows);
   const blocker = await closeBlocker(year);
   const cashShort = toCents(computed.totals.net_payout) > toCents(fig.cash_on_hand);
@@ -203,7 +207,7 @@ async function payoutPage(yearInput) {
     first_cycle_year: first,
     current_cycle_year: current,
     status: 'open',
-    figures: figureFields(year, fig, computed),
+    figures: figureFields(year, fig, computed, first),
     members: computed.members,
     totals: computed.totals,
     cash_enough: !cashShort,
@@ -229,7 +233,7 @@ async function closeCycle(yearInput, actor, ip) {
     const loans = await cycleModel.lockOpenLoansForMembers(client, before.map((r) => r.member_id));
     await cashModel.lockForCashOut(client);
 
-    const fig = await cycleModel.figures(year, client);
+    const fig = await cycleModel.figures(year, loansFrom(year, await firstCycleYear(client)), client);
     const computed = compute(fig, await cycleModel.memberRows(year, client));
     if (toCents(computed.totals.net_payout) > toCents(fig.cash_on_hand)) {
       throw new AppError(

@@ -14,7 +14,9 @@ export default function CycleFigures({ cycle }) {
             This cycle · {cycle.cycle_year}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {formatDate(cycle.start_date)} to {formatDate(cycle.end_date)}. Loans released from {formatDate(cycle.loans_from)}.
+            {formatDate(cycle.start_date)} to {formatDate(cycle.end_date)}. {cycle.loans_from
+              ? `Loans released from ${formatDate(cycle.loans_from)}.`
+              : `Loans released up to ${formatDate(cycle.loans_to)}.`}
           </p>
         </div>
         <Link to={`/cycles/payout?year=${cycle.cycle_year}`} className="text-sm font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">
