@@ -1,5 +1,5 @@
 import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
 } from 'recharts';
 import ChartTooltip from './ChartTooltip';
 import { compactPeso } from './chartUtils';
@@ -30,13 +30,22 @@ export default function TrendChart({ data, xKey, xFormatter, tooltipLabel, serie
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         {kind === 'line' ? (
-          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <AreaChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+            <defs>
+              {series.map((s) => (
+                <linearGradient key={s.key} id={`fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={s.color} stopOpacity={0.28} />
+                  <stop offset="1" stopColor={s.color} stopOpacity={0} />
+                </linearGradient>
+              ))}
+            </defs>
             {common}
             {series.map((s) => (
-              <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2}
-                dot={false} activeDot={{ r: 4, stroke: 'var(--chart-surface)', strokeWidth: 2 }} isAnimationActive={false} />
+              <Area key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2.5}
+                fill={`url(#fill-${s.key})`} dot={false}
+                activeDot={{ r: 5, stroke: 'var(--chart-surface)', strokeWidth: 2 }} isAnimationActive={false} />
             ))}
-          </LineChart>
+          </AreaChart>
         ) : (
           <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={2} barCategoryGap="25%">
             {common}

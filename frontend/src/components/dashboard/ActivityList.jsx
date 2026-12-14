@@ -4,7 +4,7 @@ import { formatPeso } from '../../utils/format';
 // A short list of recent records. render(item) -> { to, main, sub, amount }
 export default function ActivityList({ title, items, render, empty, icon: Icon }) {
   return (
-    <section className="av-reveal min-w-0 rounded-2xl bg-white p-5 shadow dark:bg-slate-800" aria-label={title}>
+    <section className="av-reveal min-w-0 rounded-2xl av-glass p-5" aria-label={title}>
       <div className="mb-3 flex items-center gap-2">
         {Icon && <Icon className="h-4 w-4 text-gold-600 dark:text-gold-300" strokeWidth={1.8} aria-hidden="true" />}
         <h2 className="font-semibold text-slate-900 dark:text-white">{title}</h2>

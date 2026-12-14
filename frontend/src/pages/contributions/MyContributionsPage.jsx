@@ -14,7 +14,7 @@ const YEARS = Array.from({ length: 5 }, (_, i) => THIS_YEAR - i);
 
 function Card({ label, value, tone }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+    <div className="rounded-2xl av-glass p-4">
       <p className="text-xs uppercase text-slate-500 dark:text-slate-400">{label}</p>
       <p className={`mt-1 text-xl font-bold ${tone || ''}`}>{value}</p>
     </div>
@@ -56,7 +56,7 @@ export default function MyContributionsPage() {
         <p className="text-sm text-slate-500 dark:text-slate-400">Your contribution status for every cutoff (the 15th and the end of each month).</p>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow dark:bg-slate-800 sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-2xl av-glass p-4 sm:flex-row">
         <select className={`${inputClass} sm:w-40`} value={year} aria-label="Year"
           onChange={(e) => { setYear(e.target.value); setPage(1); }}>
           <option value="">All years</option>
@@ -81,7 +81,7 @@ export default function MyContributionsPage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <div className="overflow-hidden rounded-2xl av-glass">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">

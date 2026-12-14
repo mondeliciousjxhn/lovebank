@@ -84,7 +84,7 @@ export default function MembersListPage() {
         </Link>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow dark:bg-slate-800 sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-2xl av-glass p-4 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
@@ -110,7 +110,7 @@ export default function MembersListPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <div className="overflow-hidden rounded-2xl av-glass">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">

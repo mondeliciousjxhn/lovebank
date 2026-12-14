@@ -80,7 +80,7 @@ export default function LoanSettingsPage() {
       <h1 className="text-3xl">Loan Settings</h1>
       <Notice message={notice} onClose={() => setNotice('')} />
 
-      <section className="space-y-4 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <section className="space-y-4 rounded-2xl av-glass p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Default interest</p>
@@ -145,7 +145,7 @@ export default function LoanSettingsPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Change history</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

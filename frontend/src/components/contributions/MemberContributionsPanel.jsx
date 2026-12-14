@@ -18,7 +18,7 @@ export default function MemberContributionsPanel({ memberId }) {
   }, [memberId]);
 
   return (
-    <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+    <section className="overflow-hidden rounded-2xl av-glass">
       <h2 className="p-6 pb-3 font-semibold">Recent contributions</h2>
       {error ? (
         <p className="px-6 pb-6 text-sm text-red-600">{error}</p>

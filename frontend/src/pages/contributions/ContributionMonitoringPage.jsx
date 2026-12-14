@@ -20,7 +20,7 @@ const STATUS_CHIPS = [
 
 function Card({ label, value, note }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+    <div className="rounded-2xl av-glass p-4">
       <p className="text-xs uppercase text-slate-500 dark:text-slate-400">{label}</p>
       <p className="mt-1 text-xl font-bold">{value}</p>
       {note && <p className="text-xs text-slate-500 dark:text-slate-400">{note}</p>}
@@ -107,7 +107,7 @@ export default function ContributionMonitoringPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow dark:bg-slate-800 lg:flex-row">
+      <div className="flex flex-col gap-3 rounded-2xl av-glass p-4 lg:flex-row">
         <select className={`${inputClass} lg:w-64`} value={periodId} aria-label="Cutoff"
           onChange={(e) => { setPeriodId(e.target.value); setPage(1); }}>
           <option value="">All cutoffs</option>
@@ -145,7 +145,7 @@ export default function ContributionMonitoringPage() {
         </>
       )}
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <div className="overflow-hidden rounded-2xl av-glass">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">

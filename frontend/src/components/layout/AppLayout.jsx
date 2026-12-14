@@ -227,10 +227,10 @@ export default function AppLayout() {
   const sectionTitle = currentSection(sections, location.pathname);
   const initials = (user.username || '?').slice(0, 2).toUpperCase();
   const iconButton =
-    'inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-brand-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white';
+    'inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-600 shadow-sm ring-1 ring-white transition hover:bg-white hover:text-brand-800 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/[0.12] dark:hover:text-white';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+    <div className="av-canvas min-h-screen text-slate-900 dark:text-slate-100">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-brand-800">
         Skip to content
       </a>
@@ -239,7 +239,7 @@ export default function AppLayout() {
       )}
 
       <aside
-        className={`av-lattice fixed inset-y-0 left-0 z-40 flex w-[17rem] flex-col border-r border-white/5 text-white transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 ${
+        className={`av-lattice fixed inset-y-0 left-0 z-40 flex w-[17rem] flex-col border-r border-white/5 text-white transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:inset-y-4 lg:left-4 lg:translate-x-0 lg:overflow-hidden lg:rounded-[1.75rem] lg:border lg:border-white/10 lg:bg-brand-900/90 lg:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_24px_60px_-20px_rgb(37_16_71/0.55)] lg:backdrop-blur-xl ${
           open ? 'translate-x-0 shadow-xl' : '-translate-x-full'
         } ${collapsed ? 'lg:w-[5.25rem]' : ''}`}
       >
@@ -279,8 +279,8 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      <div className={`transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? 'lg:pl-[5.25rem]' : 'lg:pl-[17rem]'}`}>
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-slate-50 px-4 sm:px-6 dark:border-slate-700/70 dark:bg-slate-900">
+      <div className={`transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? 'lg:pl-[7.75rem]' : 'lg:pl-[19.5rem]'}`}>
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-white/70 bg-white/60 px-4 backdrop-blur-xl sm:px-6 dark:border-white/[0.07] dark:bg-slate-900/60 lg:top-4 lg:mx-8 lg:mt-4 lg:rounded-2xl lg:border lg:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_14px_34px_-18px_rgb(57_28_112/0.3)] dark:lg:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_14px_34px_-18px_rgb(0_0_0/0.6)]">
           <button className={`${iconButton} -ml-2 lg:hidden`} onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
             <Menu className="h-5 w-5" />
           </button>
@@ -288,7 +288,7 @@ export default function AppLayout() {
             <p className="truncate text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold-700 dark:text-gold-300">
               {sectionTitle || 'Amity Velora'}
             </p>
-            <p className="hidden truncate text-sm text-slate-500 sm:block dark:text-slate-400">
+            <p className={`hidden truncate text-sm text-slate-500 dark:text-slate-400 ${location.pathname === '/' ? '' : 'sm:block'}`}>
               Welcome back, <span className="font-medium text-slate-800 dark:text-slate-100">{user.username}</span>
             </p>
           </div>

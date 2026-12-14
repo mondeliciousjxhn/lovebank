@@ -120,7 +120,7 @@ export default function MyLoansPage() {
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <div className="overflow-hidden rounded-2xl av-glass">
         <div className="overflow-x-auto">
           {tab === 'active' && loanTable(active, 'You have no active loans.')}
           {tab === 'history' && loanTable(history, 'No finished or cancelled loans yet.')}

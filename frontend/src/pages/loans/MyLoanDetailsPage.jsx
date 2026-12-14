@@ -52,7 +52,7 @@ export default function MyLoanDetailsPage() {
 
       <InstallmentTable schedule={schedule} />
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Payments</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -77,7 +77,7 @@ export default function MyLoanDetailsPage() {
       </section>
 
       {adjustments.some((a) => !a.is_void) && (
-        <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+        <section className="rounded-2xl av-glass p-6">
           <h2 className="mb-3 font-semibold">Adjustments</h2>
           <ul className="space-y-1 text-sm">
             {adjustments.filter((a) => !a.is_void).map((a) => (

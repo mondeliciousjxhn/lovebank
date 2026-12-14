@@ -146,7 +146,7 @@ export default function MemberDetailsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+        <section className="rounded-2xl av-glass p-6">
           <h2 className="mb-4 font-semibold">Member information</h2>
           <dl className="grid gap-4 sm:grid-cols-2">
             <Field label="Contact number">{member.contact_number}</Field>
@@ -159,7 +159,7 @@ export default function MemberDetailsPage() {
           </dl>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+        <section className="rounded-2xl av-glass p-6">
           <h2 className="mb-4 font-semibold">Contribution</h2>
           <ContributionSummary contribution={contribution} />
           {headsLocked && (
@@ -170,7 +170,7 @@ export default function MemberDetailsPage() {
         </section>
       </div>
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Heads history</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

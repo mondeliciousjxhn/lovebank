@@ -11,6 +11,7 @@ import SummaryCard from '../../components/common/SummaryCard.jsx';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
 import ChartCard, { DataTable } from '../../components/charts/ChartCard.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
+import Crystals from '../../components/dashboard/Crystals.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
 import { monthLabel, shortMonth, SERIES } from '../../components/charts/chartUtils';
 import CycleProgress from '../../components/contributions/CycleProgress.jsx';
@@ -42,12 +43,13 @@ export default function MemberDashboard() {
     { to: '/my/contributions/history', label: 'Contribution history', description: 'All your payments', icon: History },
     { to: '/profile', label: 'My profile', description: 'Your details and login', icon: UserRound },
   ];
-  const panel = 'relative flex gap-4 overflow-hidden rounded-2xl bg-white p-5 shadow dark:bg-slate-800';
+  const panel = 'relative flex gap-4 overflow-hidden rounded-2xl av-glass p-5';
   const panelIcon = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-200';
   const eyebrow = 'text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400';
 
   return (
-    <div className="space-y-6">
+    <div className="relative isolate space-y-6">
+      <Crystals />
       <div>
         <h1 className="text-3xl">Welcome, {m.first_name}</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -71,7 +73,7 @@ export default function MemberDashboard() {
         </div>
 
         {data.cycleProgress && (
-          <CycleProgress progress={data.cycleProgress} today={data.today} className="rounded-2xl bg-white p-5 shadow dark:bg-slate-800" />
+          <CycleProgress progress={data.cycleProgress} today={data.today} className="rounded-2xl av-glass p-5" />
         )}
 
         <div className="grid gap-4 md:grid-cols-2">

@@ -19,6 +19,7 @@ import TrendChart from '../../components/charts/TrendChart.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
 import { monthLabel, shortMonth, SERIES } from '../../components/charts/chartUtils';
 import CycleFigures from '../../components/cycles/CycleFigures.jsx';
+import Crystals from '../../components/dashboard/Crystals.jsx';
 
 const CONTRIB_ORDER = ['paid', 'partial', 'pending', 'no_contribution'];
 const LOAN_ORDER = ['pending', 'approved', 'released', 'partially_paid', 'overdue', 'fully_paid', 'cancelled'];
@@ -82,11 +83,12 @@ export default function StaffDashboard() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="relative isolate space-y-6">
+      <Crystals />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">As of {formatDate(data.today)} (Philippine time)</p>
+          <h1 className="text-3xl">Welcome back, {user.username}</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Here&apos;s your overview as of {formatDate(data.today)} (Philippine time)</p>
         </div>
         <button type="button" className={secondaryButton} onClick={load} disabled={loading}>
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh

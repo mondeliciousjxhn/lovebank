@@ -116,19 +116,19 @@ export default function ContributionDetailsPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+        <div className="rounded-2xl av-glass p-4">
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Expected</p>
           <p className="mt-1 text-xl font-bold">{formatPeso(c.expected_amount)}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {c.number_of_heads_snapshot} {c.number_of_heads_snapshot === 1 ? 'Head' : 'Heads'} × {formatPeso(c.head_value_snapshot)}
           </p>
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+        <div className="rounded-2xl av-glass p-4">
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Paid</p>
           <p className="mt-1 text-xl font-bold">{formatPeso(c.actual_amount)}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">Last payment: {formatDate(c.last_payment_date)}</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+        <div className="rounded-2xl av-glass p-4">
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Balance</p>
           <p className="mt-1 text-xl font-bold">{formatPeso(c.balance)}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -139,12 +139,12 @@ export default function ContributionDetailsPage() {
       </div>
 
       {c.remarks && (
-        <p className="rounded-xl bg-white p-4 text-sm shadow dark:bg-slate-800">
+        <p className="rounded-xl av-glass p-4 text-sm">
           <span className="font-semibold">Remarks: </span>{c.remarks}
         </p>
       )}
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Payments</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

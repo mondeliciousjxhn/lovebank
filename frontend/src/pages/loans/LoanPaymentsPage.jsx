@@ -57,7 +57,7 @@ export default function LoanPaymentsPage() {
         <p className="text-sm text-slate-500 dark:text-slate-400">Every loan repayment received.</p>
       </div>
 
-      <div className="grid gap-3 rounded-2xl bg-white p-4 shadow dark:bg-slate-800 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 rounded-2xl av-glass p-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="relative sm:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input className={`${inputClass} pl-9`} placeholder="Search name, member no. or loan reference"
@@ -71,13 +71,13 @@ export default function LoanPaymentsPage() {
       </div>
 
       {data && (
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+        <div className="rounded-2xl av-glass p-4">
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Total collected (matching filters, voided excluded)</p>
           <p className="mt-1 text-xl font-bold">{formatPeso(data.totalCollected)}</p>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <div className="overflow-hidden rounded-2xl av-glass">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">

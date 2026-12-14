@@ -5,7 +5,7 @@ import StatusBadge from '../common/StatusBadge.jsx';
 export default function InstallmentTable({ schedule }) {
   if (!schedule) return null;
   return (
-    <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+    <section className="overflow-hidden rounded-2xl av-glass">
       <div className="p-6 pb-3">
         <h2 className="font-semibold">Instalment schedule</h2>
         {schedule.projected && (

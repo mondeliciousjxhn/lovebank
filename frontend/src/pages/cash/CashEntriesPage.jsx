@@ -83,7 +83,7 @@ export default function CashEntriesPage() {
         ))}
       </div>
 
-      <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <section className="rounded-2xl av-glass p-6">
         <h2 className="mb-1 font-semibold">Manual cash entry</h2>
         <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
           Use this for the opening balance, or for money that is not a contribution or a loan (for example bank interest or an expense).
@@ -118,7 +118,7 @@ export default function CashEntriesPage() {
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Manual entries</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

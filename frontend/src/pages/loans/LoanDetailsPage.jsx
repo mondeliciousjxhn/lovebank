@@ -117,17 +117,17 @@ export default function LoanDetailsPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Balance</p><p className="mt-1 text-xl font-bold" data-testid="loan-balance">{loan.status === 'cancelled' ? '—' : formatPeso(loan.balance)}</p></div>
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Total payable</p><p className="mt-1 text-xl font-bold">{formatPeso(loan.total_payable)}</p></div>
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Paid</p><p className="mt-1 text-xl font-bold">{formatPeso(loan.amount_paid)}</p></div>
-        <div className="rounded-2xl bg-white p-4 shadow dark:bg-slate-800">
+        <div className="rounded-2xl av-glass p-4"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Balance</p><p className="mt-1 text-xl font-bold" data-testid="loan-balance">{loan.status === 'cancelled' ? '—' : formatPeso(loan.balance)}</p></div>
+        <div className="rounded-2xl av-glass p-4"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Total payable</p><p className="mt-1 text-xl font-bold">{formatPeso(loan.total_payable)}</p></div>
+        <div className="rounded-2xl av-glass p-4"><p className="text-xs uppercase text-slate-500 dark:text-slate-400">Paid</p><p className="mt-1 text-xl font-bold">{formatPeso(loan.amount_paid)}</p></div>
+        <div className="rounded-2xl av-glass p-4">
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Next due</p>
           <p className="mt-1 text-xl font-bold">{schedule.nextDue ? formatPeso(schedule.nextDue.amount) : '—'}</p>
           {schedule.nextDue && <p className="text-xs text-slate-500 dark:text-slate-400">#{schedule.nextDue.installment_number} on {formatDate(schedule.nextDue.due_date)}</p>}
         </div>
       </div>
 
-      <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <section className="rounded-2xl av-glass p-6">
         <h2 className="mb-4 font-semibold">Loan summary</h2>
         <dl className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <Field label="Principal">{formatPeso(loan.principal_amount)}</Field>
@@ -151,7 +151,7 @@ export default function LoanDetailsPage() {
 
       <InstallmentTable schedule={schedule} />
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Payments</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -186,7 +186,7 @@ export default function LoanDetailsPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Adjustments</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -218,7 +218,7 @@ export default function LoanDetailsPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Cash ledger entries</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

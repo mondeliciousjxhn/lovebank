@@ -67,7 +67,7 @@ export default function MyProfilePage() {
         </p>
       </div>
 
-      <section className="rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <section className="rounded-2xl av-glass p-6">
         <h2 className="mb-4 font-semibold">My contribution</h2>
         <ContributionSummary contribution={contribution} />
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
@@ -75,7 +75,7 @@ export default function MyProfilePage() {
         </p>
       </section>
 
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl av-glass p-6">
         <h2 className="font-semibold">My details</h2>
         {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{formError}</p>}
         {success && <p className="av-toast rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-200">{success}</p>}

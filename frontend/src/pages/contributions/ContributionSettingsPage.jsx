@@ -92,7 +92,7 @@ export default function ContributionSettingsPage() {
         </div>
       )}
 
-      <section className="space-y-4 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <section className="space-y-4 rounded-2xl av-glass p-6">
         <div>
           <p className="text-xs uppercase text-slate-500 dark:text-slate-400">Fixed contribution value per Head</p>
           <p className="mt-1 text-3xl font-bold">{formatPeso(settings.headValue)}</p>
@@ -132,7 +132,7 @@ export default function ContributionSettingsPage() {
       </section>
 
       {settings.canChangePermission && (
-        <section className="space-y-3 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+        <section className="space-y-3 rounded-2xl av-glass p-6">
           <h2 className="font-semibold">Administration</h2>
           <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" checked={settings.moderatorCanEditHeadValue} onChange={togglePermission} />
@@ -152,7 +152,7 @@ export default function ContributionSettingsPage() {
         </section>
       )}
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+      <section className="overflow-hidden rounded-2xl av-glass">
         <h2 className="p-6 pb-3 font-semibold">Change history</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

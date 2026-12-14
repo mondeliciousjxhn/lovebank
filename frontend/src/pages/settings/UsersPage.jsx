@@ -89,7 +89,7 @@ export default function UsersPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="grid gap-4 rounded-2xl bg-white p-6 shadow dark:bg-slate-800 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-4 rounded-2xl av-glass p-6 sm:grid-cols-2 lg:grid-cols-4"
       >
         <div>
           <label className="mb-1 block text-sm font-medium" htmlFor="new-username">Username</label>
@@ -122,7 +122,7 @@ export default function UsersPage() {
         )}
       </form>
 
-      <div className="overflow-x-auto rounded-2xl bg-white shadow dark:bg-slate-800">
+      <div className="overflow-x-auto rounded-2xl av-glass">
         {loading ? (
           <div className="p-6"><SkeletonLines /></div>
         ) : loadError ? (

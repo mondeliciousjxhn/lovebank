@@ -24,7 +24,7 @@ export default function ReportSection({ section }) {
   const totalPages = Math.max(1, Math.ceil(section.rows.length / PAGE));
   const rows = section.rows.slice((page - 1) * PAGE, page * PAGE);
   return (
-    <section className="rounded-2xl bg-white shadow dark:bg-slate-800" aria-label={section.title}>
+    <section className="rounded-2xl av-glass" aria-label={section.title}>
       <div className="px-4 pt-4">
         <h2 className="font-semibold">{section.title}</h2>
         {section.note && <p className="text-xs text-slate-500 dark:text-slate-400">{section.note}</p>}

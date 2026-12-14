@@ -35,7 +35,7 @@ export default function ApplyLoanPage() {
         <ArrowLeft className="h-4 w-4" /> Back to my loans
       </Link>
       <h1 className="text-3xl">Apply for a Loan</h1>
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl av-glass p-6">
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

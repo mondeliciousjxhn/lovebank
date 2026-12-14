@@ -4,7 +4,9 @@ import { Emblem } from '../brand/Logo.jsx';
 // Each label <p> is directly followed by its value <p> (tests and screen readers rely on it).
 export default function HeroBalance({ label, value, hint, metrics = [], footer }) {
   return (
-    <section className="av-lattice relative overflow-hidden rounded-3xl p-6 text-white shadow-lg sm:p-8" aria-label={label}>
+    <section className="av-lattice relative overflow-hidden rounded-3xl p-6 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_24px_50px_-20px_rgb(37_16_71/0.6)] ring-1 ring-white/10 sm:p-8" aria-label={label}>
+      <span className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl" aria-hidden="true" />
+      <span className="pointer-events-none absolute -bottom-28 right-10 h-56 w-56 rounded-full bg-gold-300/15 blur-3xl" aria-hidden="true" />
       <Emblem variant="mono" className="pointer-events-none absolute -right-16 -top-10 h-64 w-64 text-white opacity-[0.05]" />
       <div className="relative">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-gold-300">{label}</p>

@@ -21,7 +21,7 @@ export const dangerButton =
 export const ghostButton =
   `${buttonBase} font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700`;
 
-export const cardClass = 'rounded-2xl bg-white p-5 shadow dark:bg-slate-800';
+export const cardClass = 'rounded-2xl av-glass p-5';
 
 export const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200';
 

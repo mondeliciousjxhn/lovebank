@@ -59,7 +59,7 @@ export default function AuditLogsPage() {
         <p className="text-sm text-slate-500 dark:text-slate-400">Every change and sign-in, newest first. Audit logs can never be edited or deleted.</p>
       </div>
 
-      <form className="grid gap-3 rounded-2xl bg-white p-4 shadow dark:bg-slate-800 sm:grid-cols-2 xl:grid-cols-6"
+      <form className="grid gap-3 rounded-2xl av-glass p-4 sm:grid-cols-2 xl:grid-cols-6"
         onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(form); }}>
         <div>
           <label className="mb-1 block text-sm font-medium" htmlFor="audit-user">User</label>
@@ -106,7 +106,7 @@ export default function AuditLogsPage() {
       {!data ? (
         <p className="flex items-center gap-2 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow dark:bg-slate-800">
+        <div className="overflow-x-auto rounded-2xl av-glass">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
               <tr>

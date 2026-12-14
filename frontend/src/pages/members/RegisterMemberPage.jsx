@@ -50,7 +50,7 @@ export default function RegisterMemberPage() {
       </Link>
       <h1 className="text-3xl">Register Member</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl bg-white p-6 shadow dark:bg-slate-800">
+      <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl av-glass p-6">
         {error && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</p>
         )}

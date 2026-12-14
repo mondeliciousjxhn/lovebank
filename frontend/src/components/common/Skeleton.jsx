@@ -10,13 +10,13 @@ export function PageSkeleton() {
       <Skeleton className="h-8 w-56" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
+          <div key={i} className="rounded-2xl av-glass p-5">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="mt-3 h-7 w-32" />
           </div>
         ))}
       </div>
-      <div className="space-y-3 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
+      <div className="space-y-3 rounded-2xl av-glass p-5">
         {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-4 w-full" />)}
       </div>
     </div>

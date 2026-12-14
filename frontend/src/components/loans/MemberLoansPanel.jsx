@@ -19,7 +19,7 @@ export default function MemberLoansPanel({ memberId, memberActive }) {
 
   const rows = data?.loans;
   return (
-    <section className="overflow-hidden rounded-2xl bg-white shadow dark:bg-slate-800">
+    <section className="overflow-hidden rounded-2xl av-glass">
       <div className="flex flex-wrap items-center justify-between gap-2 p-6 pb-3">
         <div>
           <h2 className="font-semibold">Loans</h2>
