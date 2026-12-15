@@ -264,6 +264,65 @@
       radial-gradient(56rem 40rem at 78% 105%, rgb(118 80 214 / 0.2), transparent 60%);
   }
 
+  /* Liquid layer (Phase 15.6): large purple and champagne patches drift slowly behind every page */
+  .av-canvas::after {
+    content: "";
+    position: fixed;
+    inset: -15%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(32rem 26rem at 30% 35%, rgb(187 164 238 / 0.45), transparent 70%),
+      radial-gradient(28rem 22rem at 72% 62%, rgb(238 220 174 / 0.45), transparent 70%),
+      radial-gradient(24rem 20rem at 55% 20%, rgb(214 199 245 / 0.4), transparent 70%);
+    filter: blur(20px);
+    animation: av-liquid 32s ease-in-out infinite alternate;
+  }
+  .dark .av-canvas::after {
+    background:
+      radial-gradient(32rem 26rem at 30% 35%, rgb(91 52 196 / 0.3), transparent 70%),
+      radial-gradient(28rem 22rem at 72% 62%, rgb(217 185 120 / 0.1), transparent 70%),
+      radial-gradient(24rem 20rem at 55% 20%, rgb(118 80 214 / 0.22), transparent 70%);
+  }
+
+  /* Liquid glass on computer screens: see-through with a real blur, light along the top-left edge
+     and a faint gold edge bottom-right. Phones keep the mostly solid card (speed, contrast). */
+  @media (min-width: 1024px) {
+    .av-glass {
+      background: linear-gradient(150deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.52) 60%, rgb(255 255 255 / 0.62));
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
+      box-shadow:
+        inset 1.5px 1.5px 0 rgb(255 255 255 / 0.95),
+        inset -1px -1px 0 rgb(217 185 120 / 0.4),
+        inset 0 -18px 36px -24px rgb(156 125 230 / 0.25),
+        0 0 0 1px rgb(57 28 112 / 0.05),
+        0 20px 44px -22px rgb(57 28 112 / 0.32);
+    }
+    .dark .av-glass {
+      background: linear-gradient(150deg, rgb(52 34 104 / 0.62), rgb(30 19 64 / 0.48) 60%, rgb(40 26 84 / 0.56));
+      box-shadow:
+        inset 1.5px 1.5px 0 rgb(255 255 255 / 0.12),
+        inset -1px -1px 0 rgb(217 185 120 / 0.22),
+        inset 0 -18px 36px -24px rgb(156 125 230 / 0.3),
+        0 24px 52px -22px rgb(0 0 0 / 0.7);
+    }
+  }
+
+  /* A soft shine sweeps across a card or tile that is a link when you point at it */
+  .av-sheen { position: relative; overflow: hidden; }
+  .av-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.38) 50%, transparent 65%);
+    transform: translateX(-120%);
+    transition: transform 0.8s var(--ease-out-soft);
+  }
+  .dark .av-sheen::after { background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.08) 50%, transparent 65%); }
+  .av-sheen:hover::after { transform: translateX(120%); }
+
   /* Small glass shapes drifting behind the dashboard (decoration only) */
   .av-crystal { position: absolute; pointer-events: none; animation: av-float 9s ease-in-out infinite alternate; }
 
@@ -289,6 +348,11 @@
 @keyframes av-pop { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes av-shimmer { to { transform: translateX(100%); } }
 @keyframes av-toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes av-liquid {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6%, -4%) scale(1.08); }
+  100% { transform: translate(-5%, 5%) scale(0.96); }
+}
 @keyframes av-float { from { transform: translateY(0) rotate(var(--r, 0deg)); } to { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 8deg)); } }
 @keyframes av-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 

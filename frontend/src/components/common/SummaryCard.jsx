@@ -23,5 +23,5 @@ export default function SummaryCard({ label, value, tone = '', hint, icon: Icon,
     </>
   );
   const cls = '@container relative block min-w-0 overflow-hidden rounded-2xl av-glass p-5';
-  return to ? <Link to={to} className={`${cls} av-lift`}>{body}</Link> : <div className={cls}>{body}</div>;
+  return to ? <Link to={to} className={`${cls} av-lift av-sheen`}>{body}</Link> : <div className={cls}>{body}</div>;
 }

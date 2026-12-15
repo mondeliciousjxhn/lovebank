@@ -148,7 +148,7 @@ function SidebarContent({ sections, collapsed, onNavigate, user }) {
       collapsed ? 'lg:justify-center lg:px-0' : ''
     } ${
       isActive
-        ? 'bg-white/[0.09] text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-gold-300 before:content-[""]'
+        ? 'bg-gradient-to-r from-white/[0.16] to-white/[0.05] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_6px_16px_-8px_rgb(0_0_0/0.5)] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-gold-300 before:content-[""]'
         : 'text-brand-100/75 hover:bg-white/[0.05] hover:text-white'
     }`;
 

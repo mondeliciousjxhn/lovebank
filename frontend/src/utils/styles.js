@@ -7,13 +7,13 @@ const control =
 export const inputClass = control;
 
 const buttonBase =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold tracking-[0.01em] transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-55 active:translate-y-px';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold tracking-[0.01em] transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-55 active:translate-y-px';
 
 export const primaryButton =
-  `${buttonBase} bg-brand-800 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(37_16_71/0.3)] hover:bg-brand-900 dark:bg-brand-600 dark:hover:bg-brand-500`;
+  `${buttonBase} bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),inset_0_-2px_6px_rgb(23_10_48/0.25),0_8px_18px_-8px_rgb(57_28_112/0.6)] hover:from-brand-500 hover:to-brand-700 dark:from-brand-500 dark:to-brand-700 dark:hover:from-brand-400 dark:hover:to-brand-600`;
 
 export const secondaryButton =
-  `${buttonBase} border border-slate-300 bg-white font-medium text-slate-800 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 dark:border-slate-600 dark:bg-transparent dark:text-slate-100 dark:hover:border-brand-400 dark:hover:bg-slate-700`;
+  `${buttonBase} border border-white/90 bg-white/65 font-medium text-slate-800 shadow-[inset_0_1px_0_#fff,0_6px_14px_-8px_rgb(57_28_112/0.35)] backdrop-blur-md hover:border-brand-200 hover:bg-white/90 hover:text-brand-800 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-100 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] dark:hover:border-brand-400 dark:hover:bg-white/[0.12]`;
 
 export const dangerButton =
   `${buttonBase} bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500`;
