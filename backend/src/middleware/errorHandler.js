@@ -22,7 +22,9 @@ function errorHandler(err, req, res, next) {
   if (err.code === '23514') {
     return res.status(400).json({ message: 'One of the values is not allowed.' });
   }
-  console.error(err);
+  // Log only the message, code and where it happened: a PostgreSQL error's "detail" can hold a
+  // whole table row (on users: the password hash), so the error object is never logged whole.
+  console.error(`Server error${err.code ? ` [${err.code}]` : ''}: ${err.stack || err.message}`);
   return res.status(500).json({ message: 'Something went wrong on the server.' });
 }
 

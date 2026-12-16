@@ -53,4 +53,21 @@ t('the server refuses to start in production with unsafe settings, and says why'
   assert.match(r.stderr, /must start with https/);
   assert.doesNotMatch(r.stderr + r.stdout, /q8Zr2mVx7/); // never prints the secret
 });
+t('unexpected errors are logged without database row details (no password hashes in logs)', () => {
+  const { errorHandler } = require('../src/middleware/errorHandler');
+  const err = Object.assign(new Error('null value in column "role" of relation "users"'), {
+    code: '23502', detail: 'Failing row contains (7, admin9, $2b$12$SECRETHASHVALUE, null).',
+  });
+  const logged = [];
+  const original = console.error;
+  console.error = (...a) => logged.push(a.join(' '));
+  let status; let body;
+  try {
+    errorHandler(err, {}, { status(s) { status = s; return this; }, json(b) { body = b; } }, () => {});
+  } finally { console.error = original; }
+  assert.equal(status, 500);
+  assert.equal(body.message, 'Something went wrong on the server.');
+  assert.match(logged.join('\n'), /\[23502\].*null value in column/);
+  assert.doesNotMatch(logged.join('\n'), /SECRETHASHVALUE|Failing row/);
+});
 console.log(`\n${passed} passed`);

@@ -26,6 +26,8 @@ async function main() {
   const mod = h.api(await h.loginAndActivate('mod1', 'TempPass123', PASS));
   const { today } = await one("SELECT (NOW() AT TIME ZONE 'Asia/Manila')::date::text AS today");
   const Y = cycleYearOf(today);
+  // The latest cycle with a cutoff already past due (16-31 Dec and 1-15 Jan: the one before Y).
+  const BY = today < `${today.slice(0, 4)}-01-16` ? Number(today.slice(0, 4)) - 1 : Number(today.slice(0, 4));
   const NEXT = Y + 1;
   await setFirstCycle(NEXT);
 
@@ -215,9 +217,10 @@ async function main() {
     assert.equal(d.charts.monthly.at(-1).cash_on_hand, (await admin.get('/cash/summary')).body.balance);
   });
   await run.check('members who are behind: missed cutoffs and overdue loans, most owed first', async () => {
-    // Cora joined on 1 January of the running cycle and paid nothing: every cutoff due so far is missed.
+    // Cora joined on 1 January of that cycle and paid nothing: every cutoff due so far is missed.
+    await setFirstCycle(BY); // that cycle must be one the system runs
     const C = await newMember('Cora', 1, 'advC');
-    await db.query('UPDATE members SET contribution_start_date = $1 WHERE id = $2', [`${Y}-01-01`, C.id]);
+    await db.query('UPDATE members SET contribution_start_date = $1 WHERE id = $2', [`${BY}-01-01`, C.id]);
     await admin.post('/contributions/generate');
     const due = await one(
       `SELECT COUNT(*)::int n, SUM(c.expected_amount) owed FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
@@ -236,10 +239,10 @@ async function main() {
     const adminId = (await one("SELECT id FROM users WHERE username = 'admin1'")).id;
     await db.query(`INSERT INTO cycles (cycle_year, start_date, end_date, total_contributions, total_interest, total_heads,
                       dividend_per_head, total_deductions, total_net_payout, closed_by)
-                    VALUES ($1, $2, $3, 0, 0, 0, 0, 0, 0, $4)`, [Y, `${Y}-01-01`, `${Y}-12-15`, adminId]);
+                    VALUES ($1, $2, $3, 0, 0, 0, 0, 0, 0, $4)`, [BY, `${BY}-01-01`, `${BY}-12-15`, adminId]);
     const d = (await mod.get('/dashboard/staff')).body;
     assert.equal(d.behind.rows.find((x) => x.member_id === C.id), undefined);
-    await db.query('DELETE FROM cycles WHERE cycle_year = $1', [Y]);
+    await db.query('DELETE FROM cycles WHERE cycle_year = $1', [BY]);
   });
 
   run.section('About page (Phase 15)');
