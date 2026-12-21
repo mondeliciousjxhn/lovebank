@@ -1,5 +1,6 @@
 require('dotenv').config({ quiet: true });
 const { Pool, types } = require('pg');
+const { sslConfig, withoutSslOptions } = require('./dbSsl');
 
 // Return DATE columns as plain 'YYYY-MM-DD' text so dates never shift between time zones.
 types.setTypeParser(1082, (value) => value);
@@ -12,7 +13,7 @@ const useSsl =
 
 // Use DATABASE_URL when it exists (Supabase/Render); otherwise use separate DB_* values (local).
 const connectionSettings = process.env.DATABASE_URL
-  ? { connectionString: process.env.DATABASE_URL }
+  ? { connectionString: withoutSslOptions(process.env.DATABASE_URL) }
   : {
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT) || 5432,
@@ -29,7 +30,7 @@ const pool = new Pool({
   max: poolMax,
   connectionTimeoutMillis: 15000,
   idleTimeoutMillis: 30000,
-  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  ssl: useSsl ? sslConfig() : false,
 });
 
 pool.on('error', (err) => {

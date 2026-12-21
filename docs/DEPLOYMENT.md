@@ -259,12 +259,26 @@ You can also upgrade Supabase to Pro (about US$25 a month) for automatic daily b
 - [ ] Everyone knows the first visit can take up to a minute (free plan).
 - [ ] Optional: a reminder to visit Amity Velora at least weekly, so Supabase never pauses.
 
+## Database certificate
+
+The API only connects to a database whose certificate is signed by Supabase's own authority. That
+authority's certificate is `backend/certs/supabase-ca.crt`. It is public, not a secret, so it belongs in Git.
+It is valid until **26 April 2031**. To replace it (before that date, or if Supabase changes it):
+
+1. Supabase -> your project's **Database Settings** -> **SSL Configuration** -> download the certificate.
+2. Save it as `backend/certs/supabase-ca.crt`.
+3. In `backend`, run `npm run prod:migrate`. It must connect without a certificate error.
+4. Commit and push, then check that `/api/health/db` on the Render address shows `"status":"ok"`.
+
+---
+
 ## Problems and fixes
 
 | What you see | Fix |
 |---|---|
 | Render log: "LoveBank will not start because of these settings" | Fix the settings listed under it, in Render -> Environment. |
 | Render log: "password authentication failed" | Wrong password in `DATABASE_URL`, or `[YOUR-PASSWORD]` was not replaced. |
+| Render log: "self-signed certificate in certificate chain" or "database certificate ... is missing or not valid" | See **Database certificate** above. |
 | Render log: "ENETUNREACH" or a timeout to the database | You used the Direct connection. Use the **Session pooler** address. |
 | Website: "The server cannot be reached" | Render is starting or failed: check its Logs. Check `VITE_API_URL`, which must end in `/api`. |
 | Sign-in does nothing; the browser console shows a CORS error | `FRONTEND_URL` on Render must exactly match the Netlify address. |
