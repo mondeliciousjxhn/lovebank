@@ -6,6 +6,8 @@
 // can never be paid more than its expected amount, so the cycle total can never exceed
 // Heads x head value x the cycle's cutoffs (2 cutoffs x 12 months = 24 for a full year).
 // Cutoffs that are already past due are not paid from an advance: record those as usual.
+// Phase 18: with pay_for = 'december' the amount pays only December's two cutoffs, so each
+// member chooses the month in which they pay December early.
 const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { withTransaction } = require('../utils/transaction');
@@ -18,7 +20,6 @@ const contributionModel = require('../models/contributionModel');
 const cashModel = require('../models/cashModel');
 const { assertCycleOpen } = require('./cycleGuard');
 const { recompute } = require('./contributionService');
-const { decemberMonths } = require('./decemberService');
 const { ensureGenerated } = require('./contributionGenerationService');
 const { logAudit } = require('./auditService');
 
@@ -30,20 +31,22 @@ async function cycleYearFor(client, today) {
   return Math.max(cycleYearOf(today), first);
 }
 
+// What can still be paid in advance for these cutoffs.
+const roomIn = (cutoffs) => cutoffs.filter((c) => c.open_for_advance).reduce((s, c) => s + c.expected - c.paid, 0);
+
 // Every cutoff of the cycle that the member takes part in (from their start date), with the
 // member's record when it already exists.
 async function memberCycle(client, member, year, today) {
   const headValueCents = toCents(await settingsModel.getValue('head_value', client));
   const perCutoffCents = member.number_of_heads * headValueCents;
   const { rows } = await client.query(
-    `SELECT c.id, c.expected_amount, c.actual_amount, p.month, p.cutoff_number, p.due_date
+    `SELECT c.id, c.expected_amount, c.actual_amount, p.month, p.cutoff_number
        FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
       WHERE c.member_id = $1 AND p.year = $2`,
     [member.id, year]
   );
   const existing = new Map(rows.map((r) => [`${r.month}-${r.cutoff_number}`, r]));
   const start = String(member.contribution_start_date).slice(0, 10);
-  const decemberMonth = (await decemberMonths(client))(year);
   const cutoffs = [];
   for (let month = 1; month <= 12; month += 1) {
     for (const n of [1, 2]) {
@@ -52,30 +55,28 @@ async function memberCycle(client, member, year, today) {
       if (!rec && date < start) continue;
       const expected = rec ? toCents(rec.expected_amount) : perCutoffCents;
       const paid = rec ? toCents(rec.actual_amount) : 0;
-      const due = rec ? rec.due_date : dueDate(year, month, n, decemberMonth);
       cutoffs.push({
-        month, cutoff_number: n, cutoff_date: date, due_date: due,
-        opens_on: openDate(year, month, n, decemberMonth),
+        month, cutoff_number: n, cutoff_date: date, due_date: dueDate(year, month, n),
         contribution_id: rec ? rec.id : null, expected, paid,
         // Only cutoffs that are not yet due can be paid from an advance.
-        open_for_advance: due >= today && paid < expected,
+        open_for_advance: dueDate(year, month, n) >= today && paid < expected,
       });
     }
   }
-  // Earliest due first: December's cutoffs come right after the ones they are paid with.
-  cutoffs.sort((a, b) => (a.due_date + a.cutoff_date).localeCompare(b.due_date + b.cutoff_date));
   const total = cutoffs.reduce((s, c) => s + c.expected, 0);
   const paid = cutoffs.reduce((s, c) => s + c.paid, 0);
-  const room = cutoffs.filter((c) => c.open_for_advance).reduce((s, c) => s + c.expected - c.paid, 0);
-  // The last due date up to which everything is paid (for "paid up to").
-  const unpaid = cutoffs.find((c) => c.paid < c.expected);
-  const settled = cutoffs.filter((c) => unpaid && c.due_date < unpaid.due_date);
-  let paidUpTo = settled.length ? settled[settled.length - 1].due_date : null;
-  if (!unpaid && cutoffs.length) paidUpTo = cutoffDate(year, 12, 2);
+  const room = roomIn(cutoffs);
+  // The last cutoff that is fully paid without a gap from the first one (for "paid up to").
+  let paidUpTo = null;
+  for (const c of cutoffs) {
+    if (c.paid < c.expected) break;
+    paidUpTo = c.cutoff_date;
+  }
   return { perCutoffCents, cutoffs, total, paid, room, paidUpTo };
 }
 
 function summaryFields(year, member, cyc, closed) {
+  const december = cyc.cutoffs.filter((c) => c.month === 12);
   return {
     cycle_year: year,
     heads: member.number_of_heads,
@@ -86,6 +87,11 @@ function summaryFields(year, member, cyc, closed) {
     remaining: fromCents(cyc.total - cyc.paid),
     max_advance: closed ? '0.00' : fromCents(cyc.room),
     paid_up_to: cyc.paidUpTo,
+    december: {
+      total: fromCents(december.reduce((s, c) => s + c.expected, 0)),
+      paid: fromCents(december.reduce((s, c) => s + c.paid, 0)),
+      max_advance: closed ? '0.00' : fromCents(roomIn(december)),
+    },
     cycle_closed: closed,
   };
 }
@@ -139,6 +145,24 @@ async function recordAdvance(memberId, data, actor, ip) {
 
     const cyc = await memberCycle(client, member, year, today);
     const amountCents = toCents(data.amount);
+    const forDecember = data.pay_for === 'december';
+    if (forDecember) {
+      const december = cyc.cutoffs.filter((c) => c.month === 12);
+      const room = roomIn(december);
+      if (room <= 0) {
+        throw new AppError(
+          december.some((c) => c.paid < c.expected)
+            ? `December ${year} was due on 30 November. Record it as a normal payment.`
+            : `This member's December ${year} contribution is already paid.`,
+          409, 'ADVANCE_FULL'
+        );
+      }
+      if (amountCents > room) {
+        throw new AppError(
+          `The most this member can still pay for December ${year} is ${formatPeso(fromCents(room))}.`, 400, 'ADVANCE_LIMIT'
+        );
+      }
+    }
     if (cyc.room <= 0) {
       throw new AppError(`All of this member's remaining cutoffs in the ${year} cycle are already paid.`, 409, 'ADVANCE_FULL');
     }
@@ -164,7 +188,7 @@ async function recordAdvance(memberId, data, actor, ip) {
     const headValue = await settingsModel.getValue('head_value', client);
     let left = amountCents;
     const allocations = [];
-    for (const c of cyc.cutoffs.filter((x) => x.open_for_advance)) {
+    for (const c of cyc.cutoffs.filter((x) => x.open_for_advance && (!forDecember || x.month === 12))) {
       if (left <= 0) break;
       let contributionId = c.contribution_id;
       if (!contributionId) {
@@ -174,7 +198,7 @@ async function recordAdvance(memberId, data, actor, ip) {
            VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (year, month, cutoff_number) DO UPDATE SET year = EXCLUDED.year
            RETURNING id`,
-          [year, c.month, c.cutoff_number, c.cutoff_date, c.due_date, c.opens_on]
+          [year, c.month, c.cutoff_number, c.cutoff_date, c.due_date, openDate(year, c.month, c.cutoff_number)]
         );
         const { rows: [rec] } = await client.query(
           `INSERT INTO contributions
@@ -238,6 +262,7 @@ async function recordAdvance(memberId, data, actor, ip) {
           payment_date: data.payment_date,
           payment_method: data.payment_method,
           reference_number: reference,
+          pay_for: forDecember ? 'december' : 'next',
           cutoffs: allocations.map((a) => ({ cutoff_date: a.cutoff_date, amount: a.amount })),
         },
         ip,

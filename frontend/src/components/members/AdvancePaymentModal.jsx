@@ -7,10 +7,12 @@ import { getErrorMessage } from '../../utils/errors';
 import { formatPeso, formatDate, fullName, todayManila, METHOD_LABELS } from '../../utils/format';
 import { inputClass, primaryButton } from '../../utils/styles';
 
-// Phase 14: pay ahead for the current cycle. The amount is split over the next cutoffs.
+// Phase 14: pay ahead for the current cycle. The amount is split over the next cutoffs, or
+// (Phase 18) pays only December's two cutoffs, in whichever month the member chooses.
 export default function AdvancePaymentModal({ member, onClose, onSaved }) {
   const [summary, setSummary] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [payFor, setPayFor] = useState('next');
   const [amount, setAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState(todayManila());
   const [method, setMethod] = useState('cash');
@@ -24,6 +26,12 @@ export default function AdvancePaymentModal({ member, onClose, onSaved }) {
     getAdvanceSummary(member.id).then(setSummary).catch((err) => setLoadError(getErrorMessage(err)));
   }, [member.id]);
 
+  const forDecember = payFor === 'december';
+  const maxNow = summary ? (forDecember ? summary.december.max_advance : summary.max_advance) : '0.00';
+  const choose = (value) => {
+    setPayFor(value);
+    setAmount(value === 'december' ? summary.december.max_advance : '');
+  };
   const perCutoff = summary ? Number(summary.per_cutoff) : 0;
   const cutoffsCovered = perCutoff > 0 && Number(amount) > 0 ? Number(amount) / perCutoff : 0;
 
@@ -34,7 +42,7 @@ export default function AdvancePaymentModal({ member, onClose, onSaved }) {
     setSaving(true);
     try {
       setResult(await recordAdvance(member.id, {
-        amount: String(amount).trim(), payment_date: paymentDate, payment_method: method, reference_number: reference, remarks,
+        amount: String(amount).trim(), payment_date: paymentDate, payment_method: method, reference_number: reference, remarks, pay_for: payFor,
       }));
     } catch (err) {
       setError(getErrorMessage(err));
@@ -89,10 +97,15 @@ export default function AdvancePaymentModal({ member, onClose, onSaved }) {
               <span className="font-semibold">{formatPeso(summary.cycle_total)}</span> for the cycle.
             </p>
             <p data-testid="advance-max">
-              Most that can be paid in advance now: <span className="font-semibold">{formatPeso(summary.max_advance)}</span>
+              Most that can be paid in advance now: <span className="font-semibold">{formatPeso(maxNow)}</span>
+            </p>
+            <p data-testid="december-paid">
+              December contribution: <span className="font-semibold">{formatPeso(summary.december.paid)}</span> of {formatPeso(summary.december.total)} paid
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              The amount pays the next cutoffs that are not yet due, earliest first, and each gets its own receipt.
+              {forDecember
+                ? 'The amount pays only the two December cutoffs, and each gets its own receipt. '
+                : 'The amount pays the next cutoffs that are not yet due, earliest first, and each gets its own receipt. '}
               Cutoffs already past due are not covered: record those with the normal payment.
             </p>
           </div>
@@ -104,13 +117,22 @@ export default function AdvancePaymentModal({ member, onClose, onSaved }) {
           ) : (
             <>
               <div>
+                <label className={label} htmlFor="adv-for">This payment is for</label>
+                <select id="adv-for" className={inputClass} value={payFor} onChange={(e) => choose(e.target.value)}>
+                  <option value="next">Next cutoffs</option>
+                  <option value="december" disabled={Number(summary.december.max_advance) <= 0}>
+                    December contribution{Number(summary.december.max_advance) <= 0 ? ' (nothing left to pay early)' : ''}
+                  </option>
+                </select>
+              </div>
+              <div>
                 <label className={label} htmlFor="adv-amount">Amount received (₱)</label>
                 <div className="flex gap-2">
                   <input id="adv-amount" inputMode="decimal" className={inputClass} value={amount}
                     onChange={(e) => setAmount(e.target.value)} required />
-                  <button type="button" onClick={() => setAmount(summary.max_advance)}
+                  <button type="button" onClick={() => setAmount(maxNow)}
                     className="whitespace-nowrap rounded-lg border border-slate-300 px-3 text-sm hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-700">
-                    Whole cycle
+                    {forDecember ? 'All of December' : 'Whole cycle'}
                   </button>
                 </div>
                 {cutoffsCovered > 0 && (

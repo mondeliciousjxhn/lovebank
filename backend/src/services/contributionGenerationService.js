@@ -2,7 +2,6 @@ const { pool } = require('../config/db');
 const settingsModel = require('../models/settingsModel');
 const { getToday } = require('../utils/dbTime');
 const { cutoffDate, openDate, dueDate, monthsBetween } = require('../utils/dates');
-const { decemberMonths } = require('./decemberService');
 
 // Creates the cutoff periods and one contribution record per active member per cutoff.
 // It is safe to run as often as you like: records that already exist are never touched,
@@ -12,7 +11,7 @@ const { decemberMonths } = require('./decemberService');
 //   - A member only gets records for cutoffs on or after their contribution start date.
 //   - Cutoffs whose due date already passed with nothing paid start as "No Contribution".
 //   - Nothing is created for cutoffs before the first cycle ("cycle_start_year", 2027).
-//   - December's cutoffs open and are due with the cutoffs of the chosen month (Phase 16).
+//   - December's cutoffs open on 16 November and are due on 30 November.
 //   - A member who pays in advance may already have records for future cutoffs (Phase 14).
 async function ensureGenerated() {
   const client = await pool.connect();
@@ -24,9 +23,9 @@ async function ensureGenerated() {
     const today = await getToday(client);
     const headValue = await settingsModel.getValue('head_value', client);
     const firstYear = Number(await settingsModel.getValue('cycle_start_year', client)) || 2027;
-    const decemberMonth = await decemberMonths(client);
-    // Up to December, because its cutoffs can open in any earlier month.
-    const horizon = `${today.slice(0, 4)}-12-01`;
+    // One month ahead, so December's cutoffs are created when they open in November.
+    const [ty, tm] = today.split('-').map(Number);
+    const horizon = tm === 12 ? `${ty + 1}-01-01` : `${ty}-${String(tm + 1).padStart(2, '0')}-01`;
 
     let periodsCreated = 0;
     let contributionsCreated = 0;
@@ -41,14 +40,13 @@ async function ensureGenerated() {
       for (const { year, month } of monthsBetween(earliestDate, horizon)) {
         if (year < firstYear) continue;
         for (const cutoffNumber of [1, 2]) {
-          const opensOn = openDate(year, month, cutoffNumber, decemberMonth(year));
-          if (opensOn > today) continue;
+          if (openDate(year, month, cutoffNumber) > today) continue;
           const result = await client.query(
             `INSERT INTO contribution_periods (year, month, cutoff_number, cutoff_date, due_date, opens_on)
              VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT (year, month, cutoff_number) DO NOTHING`,
-            [year, month, cutoffNumber, cutoffDate(year, month, cutoffNumber),
-              dueDate(year, month, cutoffNumber, decemberMonth(year)), opensOn]
+            [year, month, cutoffNumber, cutoffDate(year, month, cutoffNumber), dueDate(year, month, cutoffNumber),
+              openDate(year, month, cutoffNumber)]
           );
           periodsCreated += result.rowCount;
         }

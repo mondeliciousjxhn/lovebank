@@ -297,7 +297,7 @@ async function findPaymentById(id, client) {
 
 async function listPeriods() {
   const { rows } = await pool.query(
-    `SELECT id, year, month, cutoff_number, cutoff_date, due_date, opens_on
+    `SELECT id, year, month, cutoff_number, cutoff_date, due_date
        FROM contribution_periods
       ORDER BY cutoff_date DESC`
   );

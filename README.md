@@ -109,9 +109,8 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 
 - A cycle runs from **1 January to 15 December**. The first cycle is **2027** (setting `cycle_start_year`):
   no contribution records are created for earlier cutoffs.
-- December's two cutoffs are paid early, in the month chosen under **Contribution Settings** (Phase 16;
-  January to November, November at first): its 1st cutoff is due with that month's 15th, its 2nd with the
-  end of that month. Late and "No Contribution" follow the due date.
+- December's two cutoffs open on 16 November and are due on **30 November**. Each member may pay them
+  earlier, in the month they choose (Phase 18, below). Late and "No Contribution" follow the due date.
 - Loans released from 16 December belong to the next cycle. The first cycle also counts loans released
   before it.
 - The staff dashboard shows **This cycle**: total loans of the members, total income interest, total loans &
@@ -133,13 +132,13 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - To restore: extract the ZIP, then `npm run prod:restore -- <extracted folder>` into an **empty** database.
 - New npm package on the server: `archiver` (it was already installed as part of `exceljs`). No migration.
 
-## Month for December (Phase 16)
+## Paying December early (Phase 18)
 
-- **Contribution Settings > December contribution is paid in** (only an Admin can change it).
-- A change counts for the running cycle when it is saved by the 15th of the chosen month and December's
-  cutoffs have not opened yet; otherwise it starts with the next cycle. The page shows which.
-- Advance payments pay the earliest due date first, so December's cutoffs are paid with that month's.
-- Migration `014_december_month.sql`. No new npm packages.
+- **Members > (member) > Advance payment > This payment is for: December contribution**: pays only December's
+  two cutoffs, in full or in part, from January to 30 November. Each member chooses their own month.
+- "Next cutoffs" works as before (earliest first) and skips a December that is already paid.
+- This replaces the single month for everyone from Phase 16. Migration `015_december_per_member.sql` removes
+  that setting and puts December's due date back on 30 November. No new npm packages.
 
 ## Fresh Start (Phase 13.1)
 

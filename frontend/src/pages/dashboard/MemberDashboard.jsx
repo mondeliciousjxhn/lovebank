@@ -85,8 +85,8 @@ export default function MemberDashboard() {
                 {formatDate(nextCutoff.date)} ({CUTOFF_LABELS[nextCutoff.cutoff_number]}) · <span className="tabular">{formatPeso(nextCutoff.expected)}</span>
               </p>
               {nextCutoff.cutoffs_due > 1 && (
-                <p className="mt-0.5 text-xs font-medium text-gold-700 dark:text-gold-300" data-testid="december-cutoffs">
-                  {nextCutoff.cutoffs_due} cutoffs due that day: this one and the matching December cutoff.
+                <p className="mt-0.5 text-xs font-medium text-gold-700 dark:text-gold-300" data-testid="three-cutoffs">
+                  {nextCutoff.cutoffs_due} cutoffs due that day: this one and both December cutoffs.
                 </p>
               )}
               <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">

@@ -22,9 +22,6 @@ router.put(
   controller.setModeratorPermission
 );
 
-// Only an Admin chooses the month in which December's cutoffs are paid.
-router.put('/december-month', requireRole('admin'), v.decemberMonthRules, validate, controller.setDecemberMonth);
-
 // Loan settings: staff can read them, only an Admin can change them.
 router.get('/loan', controller.getLoan);
 router.put('/loan', requireRole('admin'), loanRules.loanSettingsRules, validate, controller.updateLoan);

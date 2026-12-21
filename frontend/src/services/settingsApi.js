@@ -9,9 +9,6 @@ export const changeHeadValue = (value, reason) =>
 export const setModeratorHeadValuePermission = (enabled) =>
   api.put('/settings/moderator-head-value', { enabled }).then((r) => r.data);
 
-export const setDecemberMonth = (month) =>
-  api.put('/settings/december-month', { month }).then((r) => r.data);
-
 export const getLoanSettings = () => api.get('/settings/loan').then((r) => r.data);
 
 export const updateLoanSettings = (payload) => api.put('/settings/loan', payload).then((r) => r.data);

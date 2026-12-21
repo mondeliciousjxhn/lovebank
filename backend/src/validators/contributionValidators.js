@@ -28,7 +28,8 @@ const paymentFields = [
 ];
 const recordPaymentRules = [idParam, ...paymentFields];
 // Phase 14: an advance payment for a member (the id is the member's).
-const advanceRules = [param('id').isInt({ min: 1 }).withMessage('Invalid member id.'), ...paymentFields];
+const advanceRules = [param('id').isInt({ min: 1 }).withMessage('Invalid member id.'), ...paymentFields,
+  body('pay_for').optional().isIn(['next', 'december']).withMessage('Choose the next cutoffs or December.')];
 
 const voidRules = [
   paymentIdParam,
@@ -59,10 +60,6 @@ const moderatorPermissionRules = [
   body('enabled').isBoolean({ strict: true }).withMessage('"enabled" must be true or false.'),
 ];
 
-const decemberMonthRules = [
-  body('month').isInt({ min: 1, max: 11 }).withMessage('Choose a month from January to November.'),
-];
-
 module.exports = {
   idParam,
   paymentIdParam,
@@ -72,5 +69,4 @@ module.exports = {
   markRules,
   headValueRules,
   moderatorPermissionRules,
-  decemberMonthRules,
 };
