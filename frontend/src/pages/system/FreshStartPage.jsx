@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import { getFreshStartPreview, runFreshStart } from '../../services/systemApi';
 import { getErrorMessage } from '../../utils/errors';
@@ -57,7 +58,7 @@ export default function FreshStartPage() {
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
         <div>
           <p className="font-semibold">This permanently deletes data. It cannot be undone in the app.</p>
-          <p className="mt-1">On the live site, make a backup first (in C:\Projects\lovebank: <code className="font-mono">npm run prod:backup</code>). Only a backup can bring the data back.</p>
+          <p className="mt-1">Download a backup first on the <Link to="/settings/backups" className="font-semibold underline">Backups</Link> page. Only a backup can bring the data back.</p>
         </div>
       </div>
 

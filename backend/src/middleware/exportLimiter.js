@@ -22,4 +22,7 @@ const receiptLimiter = limiter(
   'Too many receipts printed. Please wait a few minutes and try again.'
 );
 
-module.exports = { exportLimiter, receiptLimiter };
+// A backup reads the whole database and checks the Admin's password: 10 tries per 10 minutes.
+const backupLimiter = limiter(10, 'Too many backup tries. Please wait a few minutes and try again.');
+
+module.exports = { exportLimiter, receiptLimiter, backupLimiter };

@@ -209,12 +209,13 @@ If you want to start online with the records from your computer instead of an em
 
 ## Step 8: Backups (every week)
 
-1. Download a full backup of the live database. Type `YES` when asked:
+1. Sign in as Admin -> **Administration -> Backups** -> enter your password -> **Download backup**. You get one
+   ZIP file. Or use the command, which makes the same backup as a folder (type `YES` when asked):
    ```powershell
    npm run prod:backup
    ```
    It saves a folder in `backend\backups\` and shows the cash balance at that moment.
-2. Copy that folder somewhere **off your computer**, such as a USB drive or a private cloud folder. It holds
+2. Copy that ZIP or folder somewhere **off your computer**, such as a USB drive or a private cloud folder. It holds
    members' personal data and password hashes (not passwords): keep it private.
 3. Keep at least the last 4 weekly backups.
 4. **Every month:** run Reports -> Financial summary and check **Reconciliation: OK**. Download the PDF too.
@@ -222,7 +223,7 @@ If you want to start online with the records from your computer instead of an em
 **If the live database is ever lost:**
 1. Create a new Supabase project (step 2.1–2.2) and put its address in `backend\.env.production`.
 2. Run `npm run prod:migrate`.
-3. Run `npm run prod:restore -- <backup folder>`.
+3. Run `npm run prod:restore -- <backup folder>` (a ZIP must be extracted first).
 4. Update `DATABASE_URL` on Render.
 
 You can also upgrade Supabase to Pro (about US$25 a month) for automatic daily backups and no pausing.

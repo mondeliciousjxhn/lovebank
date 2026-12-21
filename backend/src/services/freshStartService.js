@@ -10,8 +10,7 @@
 // used because receipts, instalments and audit logs refuse row-by-row deletes (on purpose).
 const AppError = require('../utils/AppError');
 const { withTransaction } = require('../utils/transaction');
-const { comparePassword } = require('../utils/password');
-const userModel = require('../models/userModel');
+const { confirmPassword } = require('./passwordCheck');
 const { logAudit } = require('./auditService');
 const { pool } = require('../config/db');
 
@@ -59,11 +58,7 @@ async function run({ phrase, password, clearAuditLogs }, actor, ip) {
   if (phrase !== PHRASE) {
     throw new AppError(`Type ${PHRASE} exactly to confirm.`, 400, 'WRONG_PHRASE');
   }
-  const user = await userModel.findById(actor.id);
-  // Not 401: a wrong password here must not log the Admin out.
-  if (!user || user.role !== 'admin' || !(await comparePassword(String(password || ''), user.password_hash))) {
-    throw new AppError('Your password is not correct. Nothing was deleted.', 400, 'WRONG_PASSWORD');
-  }
+  await confirmPassword(actor.id, password, 'Nothing was deleted.');
 
   const deleted = await withTransaction(async (client) => {
     // Wait for contribution generation, cash-out checks and cycle closing to finish first.

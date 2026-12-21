@@ -125,6 +125,14 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - Members do not see year-end payouts (Phase 13.1): only their contributions and loans.
 - Migration `012_cycles.sql`. No new npm packages.
 
+## Backups page (Phase 17)
+
+- **Administration > Backups** (Admin only, asks for your password): downloads a full copy of the database as
+  one ZIP file, the same contents as `npm run prod:backup`. Each download is in the audit log; the server
+  keeps no copy. The ZIP holds personal data and password hashes: keep it private.
+- To restore: extract the ZIP, then `npm run prod:restore -- <extracted folder>` into an **empty** database.
+- New npm package on the server: `archiver` (it was already installed as part of `exceljs`). No migration.
+
 ## Month for December (Phase 16)
 
 - **Contribution Settings > December contribution is paid in** (only an Admin can change it).
@@ -140,7 +148,7 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
   closed cycles. Logins, members (with heads), settings and all numbering are kept.
 - Type `FRESH START` and your password. Optional tick-box: also clear the audit logs. The Fresh Start
   itself is always written to the audit log. Everything happens in one step: if anything fails, nothing is deleted.
-- **On the live site run `npm run prod:backup` first.** Backups now include receipts, closed cycles
+- **Download a backup first (Administration > Backups).** Backups now include receipts, closed cycles
   and payouts, and a restore keeps the original receipt numbers.
 
 ## Advance payments, Heads lock and trends (Phase 14)
