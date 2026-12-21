@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Wallet } from 'lucide-react';
 import { listContributions, listPeriods } from '../../services/contributionApi';
 import { getErrorMessage } from '../../utils/errors';
-import { formatPeso, formatDate, fullName, periodLabel } from '../../utils/format';
+import { formatPeso, formatDate, fullName, periodLabel, todayManila } from '../../utils/format';
 import { inputClass } from '../../utils/styles';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
 import Pagination from '../../components/common/Pagination.jsx';
@@ -44,12 +44,16 @@ export default function ContributionMonitoringPage() {
   const [payFor, setPayFor] = useState(null);
   const [notice, setNotice] = useState('');
 
-  // Cutoff periods for the dropdown. The newest cutoff is selected first.
+  // Cutoff periods for the dropdown. The newest one that is open is selected first; December's
+  // cutoffs can open early (Phase 16), so the month's own cutoff goes before them.
   useEffect(() => {
     listPeriods()
       .then((list) => {
         setPeriods(list);
-        if (list.length > 0) setPeriodId(String(list[0].id));
+        const today = todayManila();
+        const current = list.filter((p) => p.opens_on <= today)
+          .sort((a, b) => b.due_date.localeCompare(a.due_date) || a.cutoff_date.localeCompare(b.cutoff_date))[0] || list[0];
+        if (current) setPeriodId(String(current.id));
       })
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setPeriodsLoaded(true));

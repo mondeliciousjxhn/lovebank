@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { getContributionSettings, changeHeadValue, setModeratorHeadValuePermission } from '../../services/settingsApi';
+import { getContributionSettings, changeHeadValue, setModeratorHeadValuePermission, setDecemberMonth } from '../../services/settingsApi';
 import { generateCutoffs } from '../../services/contributionApi';
 import { getErrorMessage } from '../../utils/errors';
-import { formatPeso, formatDateTime } from '../../utils/format';
+import { formatPeso, formatDateTime, MONTHS } from '../../utils/format';
 import { inputClass, primaryButton } from '../../utils/styles';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
+
+const monthName = (m) => MONTHS[Number(m) - 1];
+const SETTING_LABELS = {
+  head_value: 'Value per Head',
+  moderator_can_edit_head_value: 'Moderators may change value',
+  december_month: 'Month for December',
+};
+const settingValue = (key, v) => (v == null ? '—' : key === 'december_month' ? monthName(v) : v);
 
 export default function ContributionSettingsPage() {
   const [settings, setSettings] = useState(null);
@@ -20,12 +28,17 @@ export default function ContributionSettingsPage() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [decMonth, setDecMonth] = useState('');
+  const [decConfirm, setDecConfirm] = useState(false);
+  const [decSaving, setDecSaving] = useState(false);
+  const [decError, setDecError] = useState('');
 
   const load = useCallback(async () => {
     try {
       const data = await getContributionSettings();
       setSettings(data);
       setValue(data.headValue);
+      setDecMonth(String(data.december.nextMonth));
       setLoadError('');
     } catch (err) {
       setLoadError(getErrorMessage(err));
@@ -66,6 +79,22 @@ export default function ContributionSettingsPage() {
     }
   };
 
+  const submitDecember = async () => {
+    setDecSaving(true);
+    setDecError('');
+    try {
+      const updated = await setDecemberMonth(Number(decMonth));
+      setSettings(updated);
+      setDecMonth(String(updated.december.nextMonth));
+      setNotice(`December's cutoffs will be paid in ${monthName(updated.december.nextMonth)}, starting with the ${decCycle} cycle.`);
+    } catch (err) {
+      setDecError(getErrorMessage(err));
+    } finally {
+      setDecSaving(false);
+      setDecConfirm(false);
+    }
+  };
+
   const syncCutoffs = async () => {
     setSyncing(true);
     try {
@@ -80,6 +109,11 @@ export default function ContributionSettingsPage() {
 
   if (loading) return <PageSkeleton />;
   if (loadError) return <p className="text-red-600">{loadError}</p>;
+
+  const { december } = settings;
+  const decCycle = december.options.find((o) => String(o.month) === decMonth)?.fromCycle;
+  const decName = monthName(decMonth);
+  const decExplain = `December's 1st cutoff is due on 15 ${decName} with that month's 1st cutoff, and its 2nd at the end of ${decName}.`;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -131,6 +165,48 @@ export default function ContributionSettingsPage() {
         )}
       </section>
 
+      <section className="space-y-4 rounded-2xl av-glass p-6" aria-labelledby="dec-title">
+        <div>
+          <h2 id="dec-title" className="text-xs uppercase text-slate-500 dark:text-slate-400">December contribution is paid in</h2>
+          <p className="mt-1 text-3xl font-bold" data-testid="december-month">{monthName(december.month)}</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {december.cycleYear} cycle. Each of that month&apos;s two due dates also collects one December cutoff.
+          </p>
+          {december.nextMonth !== december.month && (
+            <p className="mt-1 text-sm font-medium text-gold-700 dark:text-gold-300">
+              Changes to {monthName(december.nextMonth)} from the {december.cycleYear + 1} cycle.
+            </p>
+          )}
+        </div>
+        {settings.canEditDecember ? (
+          <form
+            onSubmit={(e) => { e.preventDefault(); setDecError(''); setDecConfirm(true); }}
+            className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700"
+          >
+            {decError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{decError}</p>}
+            <div className="sm:max-w-xs">
+              <label className="mb-1 block text-sm font-medium" htmlFor="dec-month">Month</label>
+              <select id="dec-month" className={inputClass} value={decMonth} onChange={(e) => setDecMonth(e.target.value)}>
+                {december.options.map((o) => <option key={o.month} value={o.month}>{monthName(o.month)}</option>)}
+              </select>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300" data-testid="december-explain">
+              {decExplain} Starts with the <strong>{decCycle} cycle</strong>.
+            </p>
+            {decMonth === '1' && (
+              <p className="text-sm text-gold-700 dark:text-gold-300">
+                Members who register after 15 January will already be late for the 1st December cutoff.
+              </p>
+            )}
+            <button type="submit" className={primaryButton} disabled={decMonth === String(december.nextMonth)}>Change month</button>
+          </form>
+        ) : (
+          <p className="border-t border-slate-200 pt-4 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            Only an Admin can change this month.
+          </p>
+        )}
+      </section>
+
       {settings.canChangePermission && (
         <section className="space-y-3 rounded-2xl av-glass p-6">
           <h2 className="font-semibold">Administration</h2>
@@ -171,8 +247,8 @@ export default function ContributionSettingsPage() {
                 settings.history.map((h) => (
                   <tr key={h.id} className="border-b border-slate-100 last:border-0 dark:border-slate-700">
                     <td className="px-6 py-2">{formatDateTime(h.created_at)}</td>
-                    <td className="px-6 py-2">{h.setting_key === 'head_value' ? 'Value per Head' : 'Moderators may change value'}</td>
-                    <td className="px-6 py-2">{h.old_value ?? '—'} → {h.new_value}</td>
+                    <td className="px-6 py-2">{SETTING_LABELS[h.setting_key]}</td>
+                    <td className="px-6 py-2">{settingValue(h.setting_key, h.old_value)} → {settingValue(h.setting_key, h.new_value)}</td>
                     <td className="px-6 py-2">{h.changed_by_username || '—'}</td>
                   </tr>
                 ))
@@ -190,6 +266,15 @@ export default function ContributionSettingsPage() {
         loading={saving}
         onConfirm={submitValue}
         onCancel={() => setConfirmOpen(false)}
+      />
+      <ConfirmDialog
+        open={decConfirm}
+        title="Change the month for December?"
+        message={`${decExplain} This starts with the ${decCycle} cycle. Payments already recorded stay as they are.`}
+        confirmLabel="Change month"
+        loading={decSaving}
+        onConfirm={submitDecember}
+        onCancel={() => setDecConfirm(false)}
       />
     </div>
   );

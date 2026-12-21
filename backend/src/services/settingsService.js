@@ -2,15 +2,18 @@ const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
 const settingsModel = require('../models/settingsModel');
 const { logAudit } = require('./auditService');
+const decemberService = require('./decemberService');
+const { ensureGenerated } = require('./contributionGenerationService');
 
 const HEAD_VALUE = 'head_value';
 const MODERATOR_FLAG = 'moderator_can_edit_head_value';
 
 async function getContributionSettings(user) {
-  const [headValue, flag, history] = await Promise.all([
+  const [headValue, flag, december, history] = await Promise.all([
     settingsModel.getValue(HEAD_VALUE),
     settingsModel.getValue(MODERATOR_FLAG),
-    settingsModel.listHistory([HEAD_VALUE, MODERATOR_FLAG]),
+    decemberService.getDecember(),
+    settingsModel.listHistory([HEAD_VALUE, MODERATOR_FLAG, 'december_month']),
   ]);
   const moderatorCanEdit = flag === 'true';
   return {
@@ -18,6 +21,8 @@ async function getContributionSettings(user) {
     moderatorCanEditHeadValue: moderatorCanEdit,
     canEditHeadValue: user.role === 'admin' || (user.role === 'moderator' && moderatorCanEdit),
     canChangePermission: user.role === 'admin',
+    december,
+    canEditDecember: user.role === 'admin',
     history,
   };
 }
@@ -89,7 +94,14 @@ async function setModeratorPermission(enabled, actor, ip) {
   return getContributionSettings(actor);
 }
 
-module.exports = { getContributionSettings, changeHeadValue, setModeratorPermission };
+async function setDecemberMonth(month, actor, ip) {
+  await ensureGenerated(); // cutoffs that opened today keep the dates they opened with
+  await decemberService.changeDecemberMonth(month, actor, ip);
+  await ensureGenerated();
+  return getContributionSettings(actor);
+}
+
+module.exports = { getContributionSettings, changeHeadValue, setModeratorPermission, setDecemberMonth };
 
 // ---------------------------------------------------------------------------------------
 // Loan settings (Phase 5). Everyone on staff can read them; only an Admin can change them.

@@ -246,11 +246,12 @@ async function main() {
   });
 
   run.section('About page (Phase 15)');
-  await run.check('the About address works without signing in and shares only the head value', async () => {
+  await run.check('the About address works without signing in and shares only the head value and the month for December', async () => {
     const res = await fetch(`${h.BASE}/about`);
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.deepEqual(Object.keys(body), ['head_value']);
+    assert.deepEqual(Object.keys(body), ['head_value', 'december_month']);
+    assert.equal(body.december_month, 11);
     assert.equal(body.head_value, '500.00');
     assert.equal((await admin.put('/settings/head-value', { value: '750', reason: 'About page test' })).status, 200);
     const after = await (await fetch(`${h.BASE}/about`)).json();

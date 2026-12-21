@@ -125,7 +125,7 @@ function contributionsWithStatus(f, status, limit) {
   );
 }
 
-// A payment is late when it was paid after its due date (the cutoff date; 30 November for December).
+// A payment is late when it was paid after its due date (the cutoff date; December's are due in the month chosen in the settings).
 function latePayments(f, limit) {
   const w = rangeFilter(f, 'cp.payment_date');
   w.add('cp.is_void = ?', false);

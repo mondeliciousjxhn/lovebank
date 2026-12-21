@@ -15,6 +15,10 @@ exports.setModeratorPermission = asyncHandler(async (req, res) => {
   res.json(await settingsService.setModeratorPermission(req.body.enabled, req.user, req.ip));
 });
 
+exports.setDecemberMonth = asyncHandler(async (req, res) => {
+  res.json(await settingsService.setDecemberMonth(Number(req.body.month), req.user, req.ip));
+});
+
 exports.getLoan = asyncHandler(async (req, res) => {
   res.json(await settingsService.getLoanSettings(req.user));
 });

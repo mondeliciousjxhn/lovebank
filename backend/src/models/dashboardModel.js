@@ -28,9 +28,9 @@ async function staffCards({ monthStart, monthEnd }) {
        (SELECT COALESCE(SUM(principal_amount), 0) FROM loans
          WHERE status <> 'cancelled' AND release_date BETWEEN $1 AND $2) AS loans_released_this_month,
        (SELECT COUNT(*)::int FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
-         WHERE c.status = 'no_contribution' AND p.cutoff_date BETWEEN $1 AND $2) AS no_contribution_this_month,
+         WHERE c.status = 'no_contribution' AND p.due_date BETWEEN $1 AND $2) AS no_contribution_this_month,
        (SELECT COUNT(*)::int FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
-         WHERE c.status = 'partial' AND p.cutoff_date BETWEEN $1 AND $2) AS partial_this_month,
+         WHERE c.status = 'partial' AND p.due_date BETWEEN $1 AND $2) AS partial_this_month,
        (SELECT COUNT(*)::int FROM contributions WHERE status = 'no_contribution') AS no_contribution_total,
        (SELECT COUNT(*)::int FROM contributions WHERE status = 'partial') AS partial_total,
        (SELECT COUNT(*)::int FROM loans WHERE status = 'overdue') AS overdue_loans,
@@ -316,8 +316,8 @@ async function memberLoanBalanceHistory(memberId, today) {
   return rows;
 }
 
-// Everything the member must pay by one due date. On 30 November that is three cutoffs
-// (November's second and both of December's).
+// Everything the member must pay by one due date. In the month chosen for December that is two
+// cutoffs: that month's own and the matching December one.
 async function memberCutoffOn(memberId, dueDate) {
   const { rows } = await pool.query(
     `SELECT COUNT(*)::int AS cutoffs, SUM(c.expected_amount) AS expected_amount,

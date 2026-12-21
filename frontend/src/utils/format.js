@@ -26,8 +26,8 @@ export const MONTHS = [
 
 export const CUTOFF_LABELS = { 1: '15th', 2: 'End of month' };
 
-// e.g. "Nov 15, 2027 (15th)". December's cutoffs are due on 30 November:
-// "Dec 15, 2027 (15th) · due Nov 30, 2027".
+// e.g. "Nov 15, 2027 (15th)". December's cutoffs are due in an earlier month:
+// "Dec 15, 2027 (15th) · due Nov 15, 2027".
 export const periodLabel = (p) => `${formatDate(p.cutoff_date)} (${CUTOFF_LABELS[p.cutoff_number]})`
   + (p.due_date && p.due_date !== p.cutoff_date ? ` · due ${formatDate(p.due_date)}` : '');
 

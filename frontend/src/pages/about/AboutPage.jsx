@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, Users, PiggyBank, CalendarRange, HandCoins, Gift, ShieldCheck } from 'lucide-react';
 import { getAbout } from '../../services/aboutApi';
-import { formatPeso } from '../../utils/format';
+import { formatPeso, MONTHS } from '../../utils/format';
 import { cardClass, primaryButton } from '../../utils/styles';
 
 const DEVELOPER_URL = 'https://profile-orpin-kappa-55.vercel.app/';
@@ -10,8 +10,9 @@ const MODERATORS = ['Ms. Jenny Abante', 'Mrs. Nerissa Leonidas'];
 // What Amity Velora is. Public: shown inside the app when signed in, and on its own before.
 export default function AboutPage() {
   const [headValue, setHeadValue] = useState(null);
+  const [decemberMonth, setDecemberMonth] = useState(null);
   useEffect(() => {
-    getAbout().then((d) => setHeadValue(d.head_value)).catch(() => setHeadValue(null));
+    getAbout().then((d) => { setHeadValue(d.head_value); setDecemberMonth(d.december_month); }).catch(() => setHeadValue(null));
   }, []);
 
   const perHead = headValue ? formatPeso(headValue) : 'a fixed amount';
@@ -19,7 +20,7 @@ export default function AboutPage() {
     [PiggyBank, 'Contributions',
       `Each member chooses a number of Heads. Every cutoff (the 15th and the end of the month), they contribute ${perHead} per Head. Members may also pay in advance, up to the whole year.`],
     [CalendarRange, 'The yearly cycle',
-      'A cycle runs from 1 January to 15 December. December’s two cutoffs are paid together with the second November cutoff.'],
+      `A cycle runs from 1 January to 15 December. December’s two cutoffs are paid early, together with ${decemberMonth ? `the two ${MONTHS[decemberMonth - 1]} cutoffs` : 'the cutoffs of an earlier month'}.`],
     [HandCoins, 'Loans',
       'Members can apply for a loan from the group’s own fund. The interest earned on loans belongs to all members.'],
     [Gift, 'Year-end payout',

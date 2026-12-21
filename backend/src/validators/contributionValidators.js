@@ -59,6 +59,10 @@ const moderatorPermissionRules = [
   body('enabled').isBoolean({ strict: true }).withMessage('"enabled" must be true or false.'),
 ];
 
+const decemberMonthRules = [
+  body('month').isInt({ min: 1, max: 11 }).withMessage('Choose a month from January to November.'),
+];
+
 module.exports = {
   idParam,
   paymentIdParam,
@@ -68,4 +72,5 @@ module.exports = {
   markRules,
   headValueRules,
   moderatorPermissionRules,
+  decemberMonthRules,
 };

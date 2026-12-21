@@ -119,7 +119,7 @@ async function main() {
     assert.equal(c.partial_total, Number((await one("SELECT COUNT(*) n FROM contributions WHERE status='partial'")).n));
     assert.ok(c.partial_total >= 1);
     assert.equal(c.no_contribution_this_month, Number((await one(
-      "SELECT COUNT(*) n FROM contributions c JOIN contribution_periods p ON p.id=c.contribution_period_id WHERE c.status='no_contribution' AND p.cutoff_date BETWEEN $1 AND $2",
+      "SELECT COUNT(*) n FROM contributions c JOIN contribution_periods p ON p.id=c.contribution_period_id WHERE c.status='no_contribution' AND p.due_date BETWEEN $1 AND $2",
       [staff.month.monthStart, staff.month.monthEnd])).n));
   });
 
@@ -194,12 +194,12 @@ async function main() {
   await run.check('next contribution cutoff and next instalment', async () => {
     const day = Number(today.slice(8, 10));
     const month = Number(today.slice(5, 7));
-    // Phase 13: in December the next due date is 15 January (December was due on 30 November).
+    // Phase 13: in December the next due date is 15 January (December's cutoffs were due earlier).
     if (month === 12) assert.equal(dA.nextCutoff.date, `${Number(today.slice(0, 4)) + 1}-01-15`);
     else if (day <= 15) assert.equal(dA.nextCutoff.date, `${today.slice(0, 7)}-15`);
     else assert.equal(dA.nextCutoff.cutoff_number, 2);
-    // On 30 November three cutoffs are due together.
-    const cutoffs = dA.nextCutoff.date.endsWith('-11-30') ? 3 : 1;
+    // In November (the month for December) two cutoffs are due together.
+    const cutoffs = dA.nextCutoff.date.slice(5, 7) === '11' ? 2 : 1;
     assert.equal(dA.nextCutoff.cutoffs_due, cutoffs);
     assert.equal(dA.nextCutoff.expected, (1000 * cutoffs).toFixed(2));
     const loan = (await memA.get(`/loans/mine/${l1.id}`)).body;

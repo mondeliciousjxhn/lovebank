@@ -89,7 +89,7 @@ async function main() {
   await pay(A, Y0, 2, 1, '1000', `${Y0}-02-15`);
   await pay(A, Y0, 12, 2, '1000', `${Y0}-11-20`); // December, paid in November (on time)
   await pay(B, Y0, 1, 1, '500', `${Y0}-01-10`);
-  const lateDec = await pay(B, Y0, 12, 1, '500', `${Y0}-12-05`); // December, paid after 30 November (late)
+  const lateDec = await pay(B, Y0, 12, 1, '500', `${Y0}-12-05`); // December, paid after its due date, 15 November (late)
   await pay(C, Y0, 1, 1, '500', `${Y0}-01-15`);
   if (`${Y1}-01-15` <= today) await pay(A, Y1, 1, 1, '1000', `${Y1}-01-15`); // next cycle: not counted
 
@@ -111,15 +111,15 @@ async function main() {
     assert.equal(Number((await one('SELECT COUNT(*) n FROM contribution_periods')).n), before);
     await db.query("UPDATE system_settings SET setting_value = $1 WHERE setting_key = 'cycle_start_year'", [String(Y0)]);
   });
-  await run.check("December's two cutoffs are due on 30 November (three cutoffs that day)", async () => {
+  await run.check("December's two cutoffs are due with the two November cutoffs", async () => {
     const r = await db.query(
       'SELECT month, cutoff_number, cutoff_date, due_date FROM contribution_periods WHERE year = $1 AND month IN (11, 12) ORDER BY month, cutoff_number',
       [Y0]
     );
-    assert.deepEqual(r.rows.map((x) => x.due_date), [`${Y0}-11-15`, `${Y0}-11-30`, `${Y0}-11-30`, `${Y0}-11-30`]);
+    assert.deepEqual(r.rows.map((x) => x.due_date), [`${Y0}-11-15`, `${Y0}-11-30`, `${Y0}-11-15`, `${Y0}-11-30`]);
     assert.deepEqual(r.rows.map((x) => x.cutoff_date), [`${Y0}-11-15`, `${Y0}-11-30`, `${Y0}-12-15`, `${Y0}-12-31`]);
   });
-  await run.check('a December cutoff unpaid after 30 November is "No Contribution"; paid in December is late', async () => {
+  await run.check('a December cutoff unpaid after its due date is "No Contribution"; paid in December is late', async () => {
     const s = await one('SELECT status FROM contributions WHERE id = $1', [await cutoff(C, Y0, 12, 2)]);
     assert.equal(s.status, 'no_contribution');
     const p = (await mod.get(`/contributions/payments?member_id=${B.id}&limit=50`)).body.payments

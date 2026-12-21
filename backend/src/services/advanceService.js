@@ -18,6 +18,7 @@ const contributionModel = require('../models/contributionModel');
 const cashModel = require('../models/cashModel');
 const { assertCycleOpen } = require('./cycleGuard');
 const { recompute } = require('./contributionService');
+const { decemberMonths } = require('./decemberService');
 const { ensureGenerated } = require('./contributionGenerationService');
 const { logAudit } = require('./auditService');
 
@@ -35,13 +36,14 @@ async function memberCycle(client, member, year, today) {
   const headValueCents = toCents(await settingsModel.getValue('head_value', client));
   const perCutoffCents = member.number_of_heads * headValueCents;
   const { rows } = await client.query(
-    `SELECT c.id, c.expected_amount, c.actual_amount, p.month, p.cutoff_number
+    `SELECT c.id, c.expected_amount, c.actual_amount, p.month, p.cutoff_number, p.due_date
        FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
       WHERE c.member_id = $1 AND p.year = $2`,
     [member.id, year]
   );
   const existing = new Map(rows.map((r) => [`${r.month}-${r.cutoff_number}`, r]));
   const start = String(member.contribution_start_date).slice(0, 10);
+  const decemberMonth = (await decemberMonths(client))(year);
   const cutoffs = [];
   for (let month = 1; month <= 12; month += 1) {
     for (const n of [1, 2]) {
@@ -50,23 +52,26 @@ async function memberCycle(client, member, year, today) {
       if (!rec && date < start) continue;
       const expected = rec ? toCents(rec.expected_amount) : perCutoffCents;
       const paid = rec ? toCents(rec.actual_amount) : 0;
+      const due = rec ? rec.due_date : dueDate(year, month, n, decemberMonth);
       cutoffs.push({
-        month, cutoff_number: n, cutoff_date: date, due_date: dueDate(year, month, n),
+        month, cutoff_number: n, cutoff_date: date, due_date: due,
+        opens_on: openDate(year, month, n, decemberMonth),
         contribution_id: rec ? rec.id : null, expected, paid,
         // Only cutoffs that are not yet due can be paid from an advance.
-        open_for_advance: dueDate(year, month, n) >= today && paid < expected,
+        open_for_advance: due >= today && paid < expected,
       });
     }
   }
+  // Earliest due first: December's cutoffs come right after the ones they are paid with.
+  cutoffs.sort((a, b) => (a.due_date + a.cutoff_date).localeCompare(b.due_date + b.cutoff_date));
   const total = cutoffs.reduce((s, c) => s + c.expected, 0);
   const paid = cutoffs.reduce((s, c) => s + c.paid, 0);
   const room = cutoffs.filter((c) => c.open_for_advance).reduce((s, c) => s + c.expected - c.paid, 0);
-  // The last cutoff that is fully paid without a gap from the first one (for "paid up to").
-  let paidUpTo = null;
-  for (const c of cutoffs) {
-    if (c.paid < c.expected) break;
-    paidUpTo = c.cutoff_date;
-  }
+  // The last due date up to which everything is paid (for "paid up to").
+  const unpaid = cutoffs.find((c) => c.paid < c.expected);
+  const settled = cutoffs.filter((c) => unpaid && c.due_date < unpaid.due_date);
+  let paidUpTo = settled.length ? settled[settled.length - 1].due_date : null;
+  if (!unpaid && cutoffs.length) paidUpTo = cutoffDate(year, 12, 2);
   return { perCutoffCents, cutoffs, total, paid, room, paidUpTo };
 }
 
@@ -169,7 +174,7 @@ async function recordAdvance(memberId, data, actor, ip) {
            VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (year, month, cutoff_number) DO UPDATE SET year = EXCLUDED.year
            RETURNING id`,
-          [year, c.month, c.cutoff_number, c.cutoff_date, c.due_date, openDate(year, c.month, c.cutoff_number)]
+          [year, c.month, c.cutoff_number, c.cutoff_date, c.due_date, c.opens_on]
         );
         const { rows: [rec] } = await client.query(
           `INSERT INTO contributions

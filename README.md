@@ -109,8 +109,9 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 
 - A cycle runs from **1 January to 15 December**. The first cycle is **2027** (setting `cycle_start_year`):
   no contribution records are created for earlier cutoffs.
-- December's two cutoffs open on 16 November and are **due on 30 November**, together with the
-  30 November cutoff (three cutoffs that day). Late and "No Contribution" follow the due date.
+- December's two cutoffs are paid early, in the month chosen under **Contribution Settings** (Phase 16;
+  January to November, November at first): its 1st cutoff is due with that month's 15th, its 2nd with the
+  end of that month. Late and "No Contribution" follow the due date.
 - Loans released from 16 December belong to the next cycle. The first cycle also counts loans released
   before it.
 - The staff dashboard shows **This cycle**: total loans of the members, total income interest, total loans &
@@ -123,6 +124,14 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
   contributions are then locked. A wrong voucher can be voided (the cash goes back; the loan settlement stays).
 - Members do not see year-end payouts (Phase 13.1): only their contributions and loans.
 - Migration `012_cycles.sql`. No new npm packages.
+
+## Month for December (Phase 16)
+
+- **Contribution Settings > December contribution is paid in** (only an Admin can change it).
+- A change counts for the running cycle when it is saved by the 15th of the chosen month and December's
+  cutoffs have not opened yet; otherwise it starts with the next cycle. The page shows which.
+- Advance payments pay the earliest due date first, so December's cutoffs are paid with that month's.
+- Migration `014_december_month.sql`. No new npm packages.
 
 ## Fresh Start (Phase 13.1)
 
