@@ -181,8 +181,11 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - The most a member can ever pay for a cycle is Heads x head value x the cycle's cutoffs
   (2 cutoffs x 12 months = 24). Example: 2 Heads x P500 x 24 = P24,000.
 - Cutoffs already past due are not paid from an advance: record those with the normal payment.
-- **Heads cannot be changed while a cycle is running** (1 January until the cycle is closed). They can be
-  changed before the first cycle, after closing, and from 16 to 31 December.
+- **Heads can be changed from 16 December to 30 January** (Phase 22). From 31 January they are locked until the
+  cycle is closed. The new number applies to the whole cycle: cutoffs that already exist, also those paid in
+  advance, get the new expected amount, so the year-end dividend uses the same Heads the member pays for. A paid cutoff
+  may become Partial. Fewer Heads are refused while a cutoff has more paid than its new amount: void those
+  payments first, change the Heads, then record them again. Closed cycles never change.
 - Members see a progress bar on their dashboard: how much of this cycle they have paid.
 - Staff dashboard: **Cash on hand** per month, and **Members who are behind** (missed cutoffs and
   overdue loans, most owed first).

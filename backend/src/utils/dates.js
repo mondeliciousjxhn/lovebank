@@ -32,6 +32,9 @@ function cycleYearOf(date) {
   return date.slice(5) > '12-15' ? year + 1 : year;
 }
 
+// Heads may be changed until this day (MM-DD) of a running cycle.
+const HEADS_DEADLINE = '01-30';
+
 function cycleRange(cycleYear) {
   return { start: `${cycleYear}-01-01`, end: `${cycleYear}-12-15` };
 }
@@ -62,5 +65,5 @@ function isValidIsoDate(value) {
 }
 
 module.exports = {
-  lastDayOfMonth, cutoffDate, openDate, dueDate, cycleYearOf, cycleRange, monthsBetween, isValidIsoDate,
+  lastDayOfMonth, cutoffDate, openDate, dueDate, cycleYearOf, HEADS_DEADLINE, cycleRange, monthsBetween, isValidIsoDate,
 };

@@ -73,7 +73,7 @@ export default function AboutPage() {
   const perHead = headValue ? formatPeso(headValue) : 'a fixed amount';
   const topics = [
     [PiggyBank, 'Contributions',
-      `Each member chooses a number of Heads. Every cutoff (the 15th and the end of the month), they contribute ${perHead} per Head. Heads cannot be changed while a cycle is running.`],
+      `Each member chooses a number of Heads. Every cutoff (the 15th and the end of the month), they contribute ${perHead} per Head. Heads can be changed until 30 January; after that they are locked until the cycle ends.`],
     [Banknote, 'Paying',
       'Pay an officer by Cash, GCash, MariBank or Bank Transfer. The officer records the payment here; you cannot pay inside this system.'],
     [CalendarCheck, 'Advance payments',

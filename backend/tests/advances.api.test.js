@@ -178,21 +178,21 @@ async function main() {
     assert.equal(p.deletes.find((d) => d.table === 'contribution_advances').count, 2);
   });
 
-  run.section('Heads are locked while a cycle runs');
+  run.section('Heads are locked after 30 January');
   await run.check('before the first cycle starts, Heads can be changed', async () => {
     const r = await admin.patch(`/members/${B.id}/heads`, { number_of_heads: 2, reason: 'Before the cycle' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal((await admin.get(`/members/${B.id}`)).body.heads_locked, null);
   });
-  const running = today.slice(5) <= '12-15'; // 16-31 December is between cycles
-  await run.check('during a cycle, Heads cannot be changed (and the member page says why)', async () => {
+  const running = today.slice(5) > '01-30' && today.slice(5) <= '12-15';
+  await run.check('after 30 January of a cycle, Heads cannot be changed (and the member page says why)', async () => {
     await setFirstCycle(Y);
     const r = await admin.patch(`/members/${B.id}/heads`, { number_of_heads: 3, reason: 'Try' });
     const detail = (await admin.get(`/members/${B.id}`)).body;
     if (running) {
       assert.equal(r.status, 409);
       assert.equal(r.body.code, 'HEADS_LOCKED');
-      assert.match(detail.heads_locked, new RegExp(`${Y} cycle is running`));
+      assert.match(detail.heads_locked, new RegExp(`${Y} cycle could be changed until 30 January`));
       assert.equal((await one('SELECT number_of_heads FROM members WHERE id = $1', [B.id])).number_of_heads, 2);
     } else {
       assert.equal(r.status, 200);

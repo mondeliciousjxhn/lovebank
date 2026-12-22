@@ -216,7 +216,7 @@ export default function MemberDetailsPage() {
           member={member}
           headValue={contribution.headValue}
           onClose={closeModal}
-          onSaved={afterSave('Number of Heads updated. It applies to future cutoffs only.')}
+          onSaved={async () => { closeModal(); setNotice('Number of Heads updated for the whole cycle.'); setRefreshKey((k) => k + 1); await load(); }}
         />
       )}
       {modal === 'reset' && (

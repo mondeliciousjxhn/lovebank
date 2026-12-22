@@ -6,6 +6,11 @@ const memberModel = require('../models/memberModel');
 const settingsModel = require('../models/settingsModel');
 const { logAudit } = require('./auditService');
 const { ensureGenerated } = require('./contributionGenerationService');
+const { recompute } = require('./contributionService');
+const { getToday } = require('../utils/dbTime');
+const { toCents, fromCents, formatPeso } = require('../utils/money');
+const { cycleYearOf, HEADS_DEADLINE } = require('../utils/dates');
+const { dateLabel } = require('../utils/labels');
 
 // Empty text from a form becomes NULL in the database.
 const blankToNull = (value) => {
@@ -186,25 +191,61 @@ async function updateMember(id, changes, actor, ip) {
   });
 }
 
-// Phase 14: Heads cannot change while a cycle is running (from 1 January until the cycle is
-// closed). Returns the reason, or null when a change is allowed (before the first cycle,
-// after the cycle is closed, or from 16 to 31 December).
+const firstCycleYear = async (client) => Number(await settingsModel.getValue('cycle_start_year', client)) || 2027;
+
+// Phase 22: Heads can change until 30 January of a cycle, then not until the cycle is closed.
+// Returns the reason, or null when a change is allowed (also before the first cycle, after
+// the cycle is closed, and from 16 December).
 async function headsLockReason(client = pool) {
-  const { rows } = await client.query(
-    `SELECT (NOW() AT TIME ZONE 'Asia/Manila')::date::text AS today,
-            (SELECT setting_value FROM system_settings WHERE setting_key = 'cycle_start_year') AS first`
-  );
-  const { today } = rows[0];
-  const first = Number(rows[0].first) || 2027;
+  const today = await getToday(client);
   const year = Number(today.slice(0, 4));
-  if (year < first || today.slice(5) > '12-15') return null;
+  if (year < await firstCycleYear(client) || today.slice(5) <= HEADS_DEADLINE || today.slice(5) > '12-15') return null;
   const closed = await client.query('SELECT 1 FROM cycles WHERE cycle_year = $1', [year]);
   if (closed.rows.length) return null;
-  return `Heads cannot be changed while the ${year} cycle is running. They can be changed again after the cycle is closed (from 16 December).`;
+  return `Heads for the ${year} cycle could be changed until 30 January. They can be changed again after the cycle is closed (from 16 December).`;
+}
+
+// Gives the member's cutoffs that already exist in the current (or a later) open cycle the new
+// Heads, so the whole cycle and its dividend use one number. Payments are never touched.
+async function applyHeadsToCycle(client, memberId, newHeads, actor) {
+  const today = await getToday(client);
+  const cycleYear = Math.max(cycleYearOf(today), await firstCycleYear(client));
+  const { rows } = await client.query(
+    `SELECT c.id, c.head_value_snapshot, c.actual_amount, p.cutoff_date
+       FROM contributions c JOIN contribution_periods p ON p.id = c.contribution_period_id
+      WHERE c.member_id = $1 AND p.year >= $2
+        AND NOT EXISTS (SELECT 1 FROM cycles cy WHERE cy.cycle_year = p.year)
+      ORDER BY p.cutoff_date
+        FOR UPDATE OF c`,
+    [memberId, cycleYear]
+  );
+  const newCents = (c) => newHeads * toCents(c.head_value_snapshot);
+  const overpaid = rows.filter((c) => toCents(c.actual_amount) > newCents(c));
+  if (overpaid.length) {
+    const list = overpaid.slice(0, 5)
+      .map((c) => `${dateLabel(c.cutoff_date)} (${formatPeso(c.actual_amount)} paid, new amount ${formatPeso(fromCents(newCents(c)))})`).join('; ');
+    const more = overpaid.length > 5 ? `; and ${overpaid.length - 5} more` : '';
+    throw new AppError(
+      `This member already paid more than ${newHeads} Head(s) would need for: ${list}${more}. Void those payments first, change the Heads, then record the payments again.`,
+      409,
+      'HEADS_OVERPAID'
+    );
+  }
+  for (const c of rows) {
+    await client.query(
+      `UPDATE contributions SET number_of_heads_snapshot = $1::int, expected_amount = $1::int * head_value_snapshot
+        WHERE id = $2`,
+      [newHeads, c.id]
+    );
+    await recompute(client, c.id, actor.id, today);
+  }
+  return rows.length;
 }
 
 async function changeHeads(id, newHeads, reason, actor, ip) {
   return withTransaction(async (client) => {
+    // The generation lock: no cutoff or advance is created with the old Heads meanwhile.
+    await client.query('SELECT pg_advisory_xact_lock(412001)');
     // The cycle lock, shared: a cycle cannot be closed halfway through this change.
     await client.query('SELECT pg_advisory_xact_lock_shared(412003)');
     const locked = await headsLockReason(client);
@@ -214,6 +255,7 @@ async function changeHeads(id, newHeads, reason, actor, ip) {
     if (member.number_of_heads === newHeads) {
       throw new AppError('The member already has that number of Heads.', 400, 'NO_CHANGE');
     }
+    const cutoffsUpdated = await applyHeadsToCycle(client, id, newHeads, actor);
     await memberModel.updateHeads(id, newHeads, client);
     await memberModel.insertHeadHistory(client, {
       memberId: id,
@@ -229,14 +271,12 @@ async function changeHeads(id, newHeads, reason, actor, ip) {
         module: 'members',
         recordId: id,
         oldValues: { number_of_heads: member.number_of_heads },
-        newValues: { number_of_heads: newHeads },
+        newValues: { number_of_heads: newHeads, cutoffs_updated: cutoffsUpdated },
         reason: blankToNull(reason),
         ip,
       },
       client
     );
-    // Contribution records created earlier keep their own saved Head count (Phase 4),
-    // so this change only affects future cutoffs.
     return memberModel.findById(id, client);
   });
 }

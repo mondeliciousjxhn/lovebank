@@ -34,8 +34,9 @@ export default function ChangeHeadsModal({ member, headValue, onClose, onSaved }
       <form onSubmit={handleSubmit} className="space-y-3">
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</p>}
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Currently {member.number_of_heads} {member.number_of_heads === 1 ? 'Head' : 'Heads'}. The change applies to
-          future cutoffs only. Past contribution records are not changed.
+          Currently {member.number_of_heads} {member.number_of_heads === 1 ? 'Head' : 'Heads'}. The new number applies to
+          the whole cycle, from the 15 January cutoff. If a cutoff is already paid, more Heads can make it Partial until
+          the difference is paid. Heads can be changed until 30 January.
         </p>
         <div>
           <label className="mb-1 block text-sm font-medium" htmlFor="h-heads">New number of Heads</label>
