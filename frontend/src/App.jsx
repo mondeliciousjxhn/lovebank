@@ -36,6 +36,7 @@ import MyLoansPage from './pages/loans/MyLoansPage.jsx';
 import ApplyLoanPage from './pages/loans/ApplyLoanPage.jsx';
 import MyLoanDetailsPage from './pages/loans/MyLoanDetailsPage.jsx';
 import CashEntriesPage from './pages/cash/CashEntriesPage.jsx';
+import PayByQrPage from './pages/payments/PayByQrPage.jsx';
 
 // Report pages load only when opened (keeps the first page load small).
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage.jsx'));
@@ -61,6 +62,7 @@ export default function App() {
 
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/pay" element={<PayByQrPage />} />
 
               {/* Admin and Moderator */}
               <Route element={<ProtectedRoute roles={['admin', 'moderator']} />}>

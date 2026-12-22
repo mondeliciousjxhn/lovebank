@@ -21,6 +21,7 @@ const statementRoutes = require('./routes/statementRoutes');
 const cycleRoutes = require('./routes/cycleRoutes');
 const systemRoutes = require('./routes/systemRoutes');
 const aboutRoutes = require('./routes/aboutRoutes');
+const paymentAccountRoutes = require('./routes/paymentAccountRoutes');
 const { startContributionJob } = require('./jobs/contributionJob');
 const { startLoanJob } = require('./jobs/loanJob');
 
@@ -55,13 +56,16 @@ app.use(
     exposedHeaders: ['Content-Disposition'],
   })
 );
-app.use(express.json());
 
 // Financial data must never be kept by browser or proxy caches.
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
+
+// Before express.json(): these routes read their own, larger body (a QR image) after the Admin check.
+app.use('/api/payment-accounts', paymentAccountRoutes);
+app.use(express.json());
 
 // Health checks
 app.get('/api/health', (req, res) => {

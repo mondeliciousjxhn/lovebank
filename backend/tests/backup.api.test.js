@@ -45,6 +45,11 @@ async function main() {
   const loan = (await admin.post('/loans', { member_id: m.id, principal: '1000', loan_date: today, term_months: 2, release_now: true })).body.loan;
   assert.equal((await admin.post(`/loans/${loan.id}/payments`, { amount: '50', payment_date: today, payment_method: 'cash' })).status, 201);
   assert.equal((await admin.post(`/contributions/${c.id}/payments`, { amount: '100', payment_date: today, payment_method: 'gcash' })).status, 201);
+  // Phase 23: a Pay by QR card, with its image.
+  assert.equal((await admin.post('/payment-accounts', {
+    method: 'gcash', account_name: 'Bea', account_number: '0900', for_contribution: true, for_loan: false, is_active: true, password: PASS,
+    image: Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from(Array.from({ length: 256 }, (_, i) => i))]).toString('base64'),
+  })).status, 201);
   // Phase 20: an advance over several cutoffs has one receipt.
   assert.equal((await admin.post(`/members/${m.id}/advance`, { amount: '1000', payment_date: today, payment_method: 'cash' })).status, 201);
   const adminId = (await one("SELECT id FROM users WHERE username = 'admin1'")).id;

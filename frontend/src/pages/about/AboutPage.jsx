@@ -12,6 +12,7 @@ const MODERATORS = ['Ms. Jenny Abante', 'Mrs. Nerissa Leonidas'];
 // What each role can do: [title, page, text]. The pages themselves are protected by the backend.
 const MEMBER_FEATURES = [
   ['Dashboard', '/', 'See what you have contributed, your next cutoff and your next loan payment.'],
+  ['Pay by QR', '/pay', 'Get the QR code and account details for paying your contribution or loan.'],
   ['Contribution Monitoring', '/my/contributions', 'Check which cutoffs are paid, partly paid or missed.'],
   ['Contribution History', '/my/contributions/history', 'See every contribution payment. Click a receipt number to download the receipt.'],
   ['Apply for a Loan', '/my/loans/apply', 'Send a loan application to the officers.'],
@@ -21,6 +22,7 @@ const MEMBER_FEATURES = [
 ];
 const STAFF_FEATURES = [
   ['Dashboard', '/', 'See the total balance, what needs action, and the money received by payment method.'],
+  ['Pay by QR', '/pay', 'Show members the accounts they can pay to. An Admin adds and changes the cards.'],
   ['Members', '/members', 'Register members and update their details. Open a member to record an advance payment or download their statement.'],
   ['Contribution Monitoring', '/contributions', 'See who has paid each cutoff and record payments.'],
   ['Contribution Records', '/contributions/records', 'Find any contribution payment and download its receipt.'],
@@ -75,7 +77,7 @@ export default function AboutPage() {
     [PiggyBank, 'Contributions',
       `Each member chooses a number of Heads. Every cutoff (the 15th and the end of the month), they contribute ${perHead} per Head. Heads can be changed until 30 January; after that they are locked until the cycle ends.`],
     [Banknote, 'Paying',
-      'Pay an officer by Cash, GCash, MariBank or Bank Transfer. The officer records the payment here; you cannot pay inside this system.'],
+      'Pay an officer by Cash, GCash, MariBank or Bank Transfer. Pay by QR shows the accounts. Pay in your own GCash or bank app, then send your proof of payment: it shows here after an officer records it.'],
     [CalendarCheck, 'Advance payments',
       'Members may pay ahead, up to the whole year: either the next cutoffs, or only December. One receipt lists every cutoff the payment covers.'],
     [CalendarRange, 'The yearly cycle',

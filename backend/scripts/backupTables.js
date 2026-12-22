@@ -1,6 +1,7 @@
 // The tables in a LoveBank backup, in the order they must be restored (parents before children).
 // schema_migrations is not copied: the target database runs the migrations itself.
-// (Phase 13.1: receipts and the year-end tables were added; Phase 14: advance payments.
+// (Phase 13.1: receipts and the year-end tables were added; Phase 14: advance payments;
+//  Phase 23: the Pay by QR cards.
 //  Older backups simply do not have them.)
 const TABLES = [
   'users',
@@ -25,6 +26,7 @@ const TABLES = [
   'cycles',
   'payout_voucher_counters',
   'cycle_payouts',
+  'payment_accounts',
 ];
 
 // Tables whose key is not a numeric "id" column.

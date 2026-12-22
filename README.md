@@ -132,6 +132,17 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - To restore: extract the ZIP, then `npm run prod:restore -- <extracted folder>` into an **empty** database.
 - New npm package on the server: `archiver` (it was already installed as part of `exceljs`). No migration.
 
+## Pay by QR (Phase 23)
+
+- **Pay by QR** (menu, everyone signed in): a card for each GCash, MariBank or bank account, with the QR code, account
+  name, number, note, and whether it is for contributions, loans or both. Members can enlarge or save the QR code.
+- Only an **Admin** can add, edit, hide or delete cards, with their password each time. Every change is in the audit log
+  (the image as a fingerprint). Images are PNG or JPG, at most 1 MB, and are kept in the database.
+- It does not take payments: an officer still records each payment after seeing the proof.
+- Backups include the cards, and Fresh Start keeps them.
+- Migration `017_payment_accounts.sql`: run `npm run migrate` locally and `npm run prod:migrate` for the live
+  database **before** pushing. Make a new backup afterwards.
+
 ## One receipt per advance payment (Phase 20)
 
 - An advance payment gets **one receipt with one number**, on one A5 page, that lists every cutoff it covers

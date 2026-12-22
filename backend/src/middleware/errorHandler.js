@@ -12,6 +12,9 @@ function errorHandler(err, req, res, next) {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON in request.' });
   }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'That is too large to send. A QR image must be 1 MB or smaller.' });
+  }
   // PostgreSQL constraint errors
   if (err.code === '23505') {
     return res.status(409).json({ message: 'That record already exists.' });

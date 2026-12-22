@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, UserPlus, UserRound, ShieldCheck, LogOut, Menu, X, Sun, Moon, KeyRound,
   ClipboardList, Receipt, SlidersHorizontal, History, PanelLeftClose, PanelLeftOpen,
   HandCoins, FilePlus2, Wallet, Inbox, Settings2, Coins, Send, FileBarChart, ScrollText, ArrowLeftRight,
-  BadgeCheck, Gift, RotateCcw, Info, ChevronDown, DatabaseBackup,
+  BadgeCheck, Gift, RotateCcw, Info, ChevronDown, DatabaseBackup, QrCode,
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
@@ -30,7 +30,10 @@ function readOpenGroups() {
 const NAV_SECTIONS = [
   {
     roles: ['admin', 'moderator', 'member'],
-    items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }],
+    items: [
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/pay', label: 'Pay by QR', icon: QrCode },
+    ],
   },
   {
     heading: 'Members',
