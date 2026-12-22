@@ -8,7 +8,8 @@ const axis = { stroke: 'var(--chart-axis)', fontSize: 11, tickLine: false, axisL
 
 // One peso axis only. series: [{ key, name, color }]
 // kind 'line' for change over time, 'bar' for side-by-side comparison per period.
-export default function TrendChart({ data, xKey, xFormatter, tooltipLabel, series, kind = 'line', height = 240 }) {
+// stacked (bars only): parts of one total per period, with a 2px gap between parts.
+export default function TrendChart({ data, xKey, xFormatter, tooltipLabel, series, kind = 'line', height = 240, stacked = false }) {
   const common = (
     <>
       <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
@@ -49,9 +50,11 @@ export default function TrendChart({ data, xKey, xFormatter, tooltipLabel, serie
         ) : (
           <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={2} barCategoryGap="25%">
             {common}
-            {series.map((s) => (
-              <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]}
-                maxBarSize={22} isAnimationActive={false} />
+            {series.map((s, i) => (
+              <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} isAnimationActive={false}
+                {...(stacked
+                  ? { stackId: 'total', stroke: 'var(--chart-surface)', strokeWidth: 2, maxBarSize: 28, radius: i === series.length - 1 ? [4, 4, 0, 0] : 0 }
+                  : { radius: [4, 4, 0, 0], maxBarSize: 22 })} />
             ))}
           </BarChart>
         )}

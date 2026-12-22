@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  RefreshCw, Users, UserPlus, ClipboardList, FilePlus2, Inbox, FileBarChart, Coins, Wallet, HandCoins, AlertTriangle,
-  CircleSlash, CircleDashed, CalendarClock, Receipt, UserRound, RotateCcw, PiggyBank, Landmark, BadgeCheck,
+  RefreshCw, UserPlus, ClipboardList, FilePlus2, Inbox, FileBarChart, Coins, Wallet, HandCoins, Receipt, UserRound, RotateCcw, BadgeCheck,
 } from 'lucide-react';
 import { getStaffDashboard } from '../../services/dashboardApi';
 import { getErrorMessage } from '../../utils/errors';
@@ -12,8 +11,9 @@ import useAuth from '../../hooks/useAuth';
 import { PageSkeleton } from '../../components/common/Skeleton.jsx';
 import HeroBalance from '../../components/dashboard/HeroBalance.jsx';
 import QuickActions from '../../components/dashboard/QuickActions.jsx';
-import ActivityList from '../../components/dashboard/ActivityList.jsx';
-import SummaryCard from '../../components/common/SummaryCard.jsx';
+import AttentionList from '../../components/dashboard/AttentionList.jsx';
+import MoneyByMethod from '../../components/dashboard/MoneyByMethod.jsx';
+import RecentActivity from '../../components/dashboard/RecentActivity.jsx';
 import ChartCard, { DataTable } from '../../components/charts/ChartCard.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
 import StatusBars from '../../components/charts/StatusBars.jsx';
@@ -82,81 +82,128 @@ export default function StaffDashboard() {
       : { to: '/loans/payments', label: 'Loan payments', description: 'Repayments received', icon: HandCoins },
   ];
 
+  const last = data.moneyIn.totals.last_month;
+  const change = Number(last) > 0 ? Math.round(((Number(data.moneyIn.totals.this_month) - Number(last)) / Number(last)) * 100) : null;
+  const attention = [
+    { label: 'Missed cutoffs (No Contribution)', count: c.no_contribution_total, to: '/contributions', urgent: true, hint: `${c.no_contribution_this_month} for ${thisMonth} cutoffs` },
+    { label: 'Overdue loans', count: c.overdue_loans, to: '/loans', urgent: true },
+    { label: 'Partly paid cutoffs', count: c.partial_total, to: '/contributions', hint: `${c.partial_this_month} for ${thisMonth} cutoffs` },
+    { label: 'Loan applications waiting', count: c.applications_waiting, to: '/loans/applications' },
+    ...(c.loan_approval_required ? [{ label: 'Loans waiting for approval', count: c.loans_awaiting_approval, to: '/loans/approvals' }] : []),
+  ];
+  const activity = [
+    { key: 'contributions', label: 'Contributions', icon: Receipt, items: recent.contributions, empty: 'No payments yet.',
+      render: (p) => ({ to: `/contributions/${p.contribution_id}`, main: `${fullName(p)} (${p.member_number})`, sub: `Cutoff ${formatDate(p.cutoff_date)} · paid ${formatDate(p.payment_date)}`, amount: p.amount }) },
+    { key: 'repayments', label: 'Loan repayments', icon: HandCoins, items: recent.loanRepayments, empty: 'No repayments yet.',
+      render: (p) => ({ to: `/loans/${p.loan_id}`, main: `${p.loan_reference} · ${fullName(p)}`, sub: `Paid ${formatDate(p.payment_date)}`, amount: p.amount }) },
+    { key: 'releases', label: 'Loan releases', icon: Wallet, items: recent.loanReleases, empty: 'No releases yet.',
+      render: (l) => ({ to: `/loans/${l.id}`, main: `${l.loan_reference} · ${fullName(l)}`, sub: `Released ${formatDate(l.release_date)}`, amount: l.principal_amount }) },
+    { key: 'members', label: 'New members', icon: UserRound, items: recent.newMembers, empty: 'No members yet.',
+      render: (m) => ({ to: `/members/${m.id}`, main: `${fullName(m)} (${m.member_number})`, sub: `Registered ${formatDate(m.date_registered)}` }) },
+    { key: 'corrections', label: 'Voids and cancellations', icon: RotateCcw, items: recent.corrections, empty: 'Nothing voided or cancelled.',
+      render: (x) => ({
+        to: correctionLink(x),
+        main: `${CORRECTION_LABELS[x.kind]}${x.loan_reference ? ` · ${x.loan_reference}` : ''}${x.member_number ? ` · ${fullName(x)}` : ''}`,
+        sub: `${formatDateTime(x.at)} by ${x.by_username || '—'} — "${x.reason}"`,
+        amount: x.amount,
+      }) },
+  ];
+
+  // Phase 19 layout: overview first (balance and what needs action), then where the money came
+  // from, then trends, then the cycle and the details.
   return (
-    <div className="relative isolate space-y-6">
+    <div className="relative isolate space-y-8 overflow-x-clip">
       <Crystals />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl">Welcome back, {user.username}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Here&apos;s your overview as of {formatDate(data.today)} (Philippine time)</p>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl">Welcome back, {user.username}</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Overview as of {formatDate(data.today)} (Philippine time)</p>
+          </div>
+          <button type="button" className={secondaryButton} onClick={load} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
         </div>
-        <button type="button" className={secondaryButton} onClick={load} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
+        <QuickActions compact items={actions} />
       </div>
 
-      <CycleFigures cycle={data.cycle} />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-testid="staff-cards">
+        <HeroBalance
+          label="Total Balance"
+          value={formatPeso(c.cash_balance)}
+          hint="All money held, as recorded in the cash ledger"
+          metrics={[
+            {
+              label: 'Received This Month',
+              value: formatPeso(data.moneyIn.totals.this_month),
+              hint: change === null ? `${formatPeso(last)} last month` : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% from ${formatPeso(last)}`,
+            },
+            { label: 'Loans Released This Month', value: formatPeso(c.loans_released_this_month), hint: thisMonth },
+            { label: 'Outstanding Loans', value: formatPeso(c.outstanding_loans), hint: `${c.active_loans} active loan(s)` },
+          ]}
+        />
+        <AttentionList items={attention} />
+      </div>
 
-      <div className="space-y-4" data-testid="staff-cards">
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <HeroBalance
-            label="Cash Balance"
-            value={formatPeso(c.cash_balance)}
-            hint="Money on hand (cash ledger)"
-            metrics={[
-              { label: 'Contributions This Month', value: formatPeso(c.contributions_this_month), hint: thisMonth },
-              { label: 'Loans Released This Month', value: formatPeso(c.loans_released_this_month), hint: thisMonth },
-              { label: 'Loan Repayments Collected', value: formatPeso(c.repayments_collected), hint: 'All time' },
-            ]}
-          />
-          <QuickActions items={actions} />
+      <MoneyByMethod moneyIn={data.moneyIn} monthName={thisMonth} />
+
+      <section aria-label="Trends" className="space-y-4">
+        <h2 className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Trends</h2>
+        <div className="grid gap-6 xl:grid-cols-2">
+          <ChartCard
+            title="Money in and out per month"
+            subtitle="Last 12 months, by payment or release date"
+            legend={trendSeries.map((s) => ({ label: s.name, color: s.color }))}
+            empty={monthlyEmpty ? 'No payments or releases in the last 12 months yet.' : null}
+            table={<DataTable rows={charts.monthly} columns={[
+              { key: 'month', label: 'Month', format: monthLabel },
+              pesoCol('contributions', 'Contributions'), pesoCol('loan_releases', 'Loan releases'), pesoCol('loan_repayments', 'Repayments'),
+            ]} />}
+          >
+            <TrendChart kind="bar" data={charts.monthly} xKey="month" xFormatter={shortMonth} tooltipLabel={monthLabel} series={trendSeries} />
+          </ChartCard>
+          <ChartCard
+            title="Total balance"
+            subtitle="At the end of each month, last 12 months"
+            table={<DataTable rows={charts.monthly} columns={[
+              { key: 'month', label: 'Month', format: monthLabel }, pesoCol('cash_on_hand', 'Total balance'),
+            ]} />}
+          >
+            <TrendChart kind="line" data={charts.monthly} xKey="month" xFormatter={shortMonth} tooltipLabel={monthLabel}
+              series={[{ key: 'cash_on_hand', name: 'Total balance', color: SERIES[0] }]} />
+          </ChartCard>
         </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard label="Contributions Collected" value={formatPeso(c.contributions_collected)} hint="All time, valid payments" icon={PiggyBank} />
-          <SummaryCard label="Loans Released" value={formatPeso(c.loans_released)} hint="Principal, all time" icon={Landmark} />
-          <SummaryCard label="Outstanding Loans" value={formatPeso(c.outstanding_loans)} hint={`${c.active_loans} active loan(s)`} icon={Wallet} />
-          <SummaryCard label="Active Members" value={c.active_members} icon={Users} to="/members" />
-        </div>
-
-        <div>
-          <h2 className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Needs attention</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard label="No Contribution" value={c.no_contribution_total} icon={CircleSlash} to="/contributions"
-              hint={`${c.no_contribution_this_month} for ${thisMonth} cutoffs`} tone={c.no_contribution_total ? 'text-red-700 dark:text-red-300' : ''} accent={c.no_contribution_total ? 'red' : 'gold'} />
-            <SummaryCard label="Partial Contributions" value={c.partial_total} icon={CircleDashed} to="/contributions"
-              hint={`${c.partial_this_month} for ${thisMonth} cutoffs`} tone={c.partial_total ? 'text-gold-700 dark:text-gold-300' : ''} accent={c.partial_total ? 'amber' : 'gold'} />
-            <SummaryCard label="Overdue Loans" value={c.overdue_loans} icon={AlertTriangle} to="/loans"
-              tone={c.overdue_loans ? 'text-red-700 dark:text-red-300' : ''} accent={c.overdue_loans ? 'red' : 'gold'} />
-            <SummaryCard label="Applications Waiting" value={c.applications_waiting} icon={CalendarClock}
-              hint={c.applications_waiting ? <Link to="/loans/applications" className="font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">Review now</Link> : 'None'} />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="min-w-0 lg:col-span-2">
+            <ChartCard
+              title="Expected vs collected per cutoff"
+              subtitle="Latest 12 cutoffs"
+              legend={perfSeries.map((s) => ({ label: s.name, color: s.color }))}
+              empty={charts.collectionPerformance.length ? null : 'No contribution cutoffs yet.'}
+              table={<DataTable rows={charts.collectionPerformance} columns={[
+                { key: 'cutoff_date', label: 'Cutoff', format: (v) => formatDate(v) },
+                pesoCol('expected', 'Expected'), pesoCol('actual', 'Collected'),
+                { key: 'rate', label: 'Collected %', right: true, format: (_, r) => (Number(r.expected) ? `${Math.round((Number(r.actual) / Number(r.expected)) * 100)}%` : '—') },
+              ]} />}
+            >
+              <TrendChart kind="bar" data={charts.collectionPerformance} xKey="cutoff_date"
+                xFormatter={(d) => `${shortMonth(d.slice(0, 7))} ${Number(d.slice(8, 10))}`} tooltipLabel={cutoffLabel}
+                series={perfSeries} />
+            </ChartCard>
+          </div>
+          <div className="space-y-6">
+            <ChartCard title="Contribution status" subtitle="Cutoffs in the last 12 months"
+              empty={charts.contributionStatus.length ? null : 'No contributions yet.'}>
+              <StatusBars rows={charts.contributionStatus} order={CONTRIB_ORDER} />
+            </ChartCard>
+            <ChartCard title="Loan status" subtitle="All loans" empty={charts.loanStatus.length ? null : 'No loans yet.'}>
+              <StatusBars rows={charts.loanStatus} order={LOAN_ORDER} />
+            </ChartCard>
           </div>
         </div>
-      </div>
+      </section>
 
-      <ChartCard
-        title="Money in and out per month"
-        subtitle="Last 12 months, by payment or release date"
-        legend={trendSeries.map((s) => ({ label: s.name, color: s.color }))}
-        empty={monthlyEmpty ? 'No payments or releases in the last 12 months yet.' : null}
-        table={<DataTable rows={charts.monthly} columns={[
-          { key: 'month', label: 'Month', format: monthLabel },
-          pesoCol('contributions', 'Contributions'), pesoCol('loan_releases', 'Loan releases'), pesoCol('loan_repayments', 'Repayments'),
-        ]} />}
-      >
-        <TrendChart kind="bar" data={charts.monthly} xKey="month" xFormatter={shortMonth} tooltipLabel={monthLabel} series={trendSeries} />
-      </ChartCard>
-
-      <ChartCard
-        title="Cash on hand"
-        subtitle="At the end of each month, last 12 months"
-        table={<DataTable rows={charts.monthly} columns={[
-          { key: 'month', label: 'Month', format: monthLabel }, pesoCol('cash_on_hand', 'Cash on hand'),
-        ]} />}
-      >
-        <TrendChart kind="line" data={charts.monthly} xKey="month" xFormatter={shortMonth} tooltipLabel={monthLabel}
-          series={[{ key: 'cash_on_hand', name: 'Cash on hand', color: SERIES[0] }]} />
-      </ChartCard>
+      <CycleFigures cycle={data.cycle} />
 
       <section className={`${cardClass} min-w-0`} aria-label="Members who are behind" data-testid="members-behind">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -207,75 +254,7 @@ export default function StaffDashboard() {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <ChartCard
-            title="Expected vs collected per cutoff"
-            subtitle="Latest 12 cutoffs"
-            legend={perfSeries.map((s) => ({ label: s.name, color: s.color }))}
-            empty={charts.collectionPerformance.length ? null : 'No contribution cutoffs yet.'}
-            table={<DataTable rows={charts.collectionPerformance} columns={[
-              { key: 'cutoff_date', label: 'Cutoff', format: (v) => formatDate(v) },
-              pesoCol('expected', 'Expected'), pesoCol('actual', 'Collected'),
-              { key: 'rate', label: 'Collected %', right: true, format: (_, r) => (Number(r.expected) ? `${Math.round((Number(r.actual) / Number(r.expected)) * 100)}%` : '—') },
-            ]} />}
-          >
-            <TrendChart kind="bar" data={charts.collectionPerformance} xKey="cutoff_date"
-              xFormatter={(d) => `${shortMonth(d.slice(0, 7))} ${Number(d.slice(8, 10))}`} tooltipLabel={cutoffLabel}
-              series={perfSeries} />
-          </ChartCard>
-        </div>
-        <div className="space-y-6">
-          <ChartCard title="Contribution status" subtitle="Cutoffs in the last 12 months"
-            empty={charts.contributionStatus.length ? null : 'No contributions yet.'}>
-            <StatusBars rows={charts.contributionStatus} order={CONTRIB_ORDER} />
-          </ChartCard>
-          <ChartCard title="Loan status" subtitle="All loans" empty={charts.loanStatus.length ? null : 'No loans yet.'}>
-            <StatusBars rows={charts.loanStatus} order={LOAN_ORDER} />
-          </ChartCard>
-        </div>
-      </div>
-
-      <h2 className="pt-2 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Recent activity</h2>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <ActivityList title="Latest contributions" icon={Receipt} items={recent.contributions} empty="No payments yet."
-          render={(p) => ({
-            to: `/contributions/${p.contribution_id}`,
-            main: `${fullName(p)} (${p.member_number})`,
-            sub: `Cutoff ${formatDate(p.cutoff_date)} · paid ${formatDate(p.payment_date)}`,
-            amount: p.amount,
-          })} />
-        <ActivityList title="Latest loan releases" icon={Wallet} items={recent.loanReleases} empty="No releases yet."
-          render={(l) => ({
-            to: `/loans/${l.id}`,
-            main: `${l.loan_reference} · ${fullName(l)}`,
-            sub: `Released ${formatDate(l.release_date)}`,
-            amount: l.principal_amount,
-          })} />
-        <ActivityList title="Latest loan repayments" icon={HandCoins} items={recent.loanRepayments} empty="No repayments yet."
-          render={(p) => ({
-            to: `/loans/${p.loan_id}`,
-            main: `${p.loan_reference} · ${fullName(p)}`,
-            sub: `Paid ${formatDate(p.payment_date)}`,
-            amount: p.amount,
-          })} />
-        <ActivityList title="New members" icon={UserRound} items={recent.newMembers} empty="No members yet."
-          render={(m) => ({
-            to: `/members/${m.id}`,
-            main: `${fullName(m)} (${m.member_number})`,
-            sub: `Registered ${formatDate(m.date_registered)}`,
-          })} />
-        <div className="min-w-0 md:col-span-2">
-          <ActivityList title="Recent voids and cancellations" icon={RotateCcw} items={recent.corrections} empty="Nothing voided or cancelled."
-            render={(x) => ({
-              to: correctionLink(x),
-              main: `${CORRECTION_LABELS[x.kind]}${x.loan_reference ? ` · ${x.loan_reference}` : ''}${x.member_number ? ` · ${fullName(x)}` : ''}`,
-              sub: `${formatDateTime(x.at)} by ${x.by_username || '—'} — "${x.reason}"`,
-              amount: x.amount,
-            })} />
-        </div>
-      </div>
+      <RecentActivity tabs={activity} />
     </div>
   );
 }
-

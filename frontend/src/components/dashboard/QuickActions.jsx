@@ -2,7 +2,25 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 
 // Shortcuts to existing pages. items: [{ to, label, description, icon, badge }]
-export default function QuickActions({ items, title = 'Quick actions' }) {
+// compact: one row of small links (the dashboard's top bar).
+export default function QuickActions({ items, title = 'Quick actions', compact = false }) {
+  if (compact) {
+    return (
+      <nav aria-label={title}>
+        <ul className="flex flex-wrap gap-2">
+          {items.map(({ to, label, icon: Icon, badge }) => (
+            <li key={to}>
+              <Link to={to} className="av-sheen inline-flex min-h-10 items-center gap-2 rounded-full border border-white/80 bg-white/55 px-3.5 py-2 text-sm font-medium text-slate-800 shadow-[inset_0_1px_0_#fff] transition hover:border-brand-200 hover:bg-white/85 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-slate-100 dark:hover:border-brand-500">
+                <Icon className="h-4 w-4 text-brand-600 dark:text-gold-300" strokeWidth={1.8} aria-hidden="true" />
+                {label}
+                {badge ? <span className="rounded-full bg-gold-400 px-1.5 text-[0.7rem] font-bold text-brand-900">{badge}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
   return (
     <section className="rounded-3xl av-glass p-5" aria-label={title}>
       <h2 className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">{title}</h2>

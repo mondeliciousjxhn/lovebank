@@ -342,7 +342,54 @@ async function memberActiveLoanIds(memberId) {
   return rows.map((r) => r.id);
 }
 
+// Phase 19: money received (contributions and loan repayments) per payment method. Methods no
+// longer offered (maya, other) are counted together as "other". Payout deductions move no money.
+const RECEIVED = `
+  received AS (
+    SELECT CASE WHEN payment_method IN ('cash', 'gcash', 'maribank', 'bank_transfer') THEN payment_method ELSE 'other' END AS method,
+           payment_date, amount, 'contribution' AS kind
+      FROM contribution_payments WHERE is_void = FALSE
+    UNION ALL
+    SELECT CASE WHEN payment_method IN ('cash', 'gcash', 'maribank', 'bank_transfer') THEN payment_method ELSE 'other' END,
+           payment_date, amount, 'loan'
+      FROM loan_payments WHERE is_void = FALSE AND payment_method <> 'payout_deduction'
+  )
+`;
+
+async function moneyInByMethod({ monthStart, monthEnd, lastStart, lastEnd }) {
+  const { rows } = await pool.query(
+    `WITH ${RECEIVED}
+     SELECT method,
+            COALESCE(SUM(amount) FILTER (WHERE kind = 'contribution' AND payment_date BETWEEN $1 AND $2), 0) AS contributions_this_month,
+            COALESCE(SUM(amount) FILTER (WHERE kind = 'loan' AND payment_date BETWEEN $1 AND $2), 0) AS repayments_this_month,
+            COALESCE(SUM(amount) FILTER (WHERE payment_date BETWEEN $1 AND $2), 0) AS this_month,
+            COALESCE(SUM(amount) FILTER (WHERE payment_date BETWEEN $3 AND $4), 0) AS last_month,
+            SUM(amount) AS all_time
+       FROM received GROUP BY method`,
+    [monthStart, monthEnd, lastStart, lastEnd]
+  );
+  return rows;
+}
+
+async function moneyInMonthly(today) {
+  const { rows } = await pool.query(
+    `WITH ${MONTHS_CTE}, ${RECEIVED}
+     SELECT months.month,
+            COALESCE(SUM(r.amount) FILTER (WHERE r.method = 'cash'), 0) AS cash,
+            COALESCE(SUM(r.amount) FILTER (WHERE r.method = 'gcash'), 0) AS gcash,
+            COALESCE(SUM(r.amount) FILTER (WHERE r.method = 'maribank'), 0) AS maribank,
+            COALESCE(SUM(r.amount) FILTER (WHERE r.method = 'bank_transfer'), 0) AS bank_transfer,
+            COALESCE(SUM(r.amount) FILTER (WHERE r.method = 'other'), 0) AS other
+       FROM months LEFT JOIN received r ON to_char(r.payment_date, 'YYYY-MM') = months.month
+      GROUP BY months.month ORDER BY months.month`,
+    [today]
+  );
+  return rows;
+}
+
 module.exports = {
+  moneyInByMethod,
+  moneyInMonthly,
   membersBehind,
   staffCards,
   monthlyTrends,

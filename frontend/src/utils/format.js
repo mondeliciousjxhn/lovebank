@@ -32,11 +32,14 @@ export const periodLabel = (p) => `${formatDate(p.cutoff_date)} (${CUTOFF_LABELS
   + (p.due_date && p.due_date !== p.cutoff_date ? ` · due ${formatDate(p.due_date)}` : '');
 
 
+// Phase 19: new payments use only PAYMENT_METHODS; older records may still say Maya or Other.
+export const PAYMENT_METHODS = ['cash', 'gcash', 'maribank', 'bank_transfer'];
 export const METHOD_LABELS = {
   cash: 'Cash',
   gcash: 'GCash',
+  maribank: 'MariBank',
+  bank_transfer: 'Bank Transfer',
   maya: 'Maya',
-  bank_transfer: 'Bank transfer',
   other: 'Other',
   payout_deduction: 'Deducted from payout',
 };

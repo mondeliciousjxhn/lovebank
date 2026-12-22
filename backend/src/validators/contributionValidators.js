@@ -2,7 +2,8 @@ const { body, param } = require('express-validator');
 const { isValidIsoDate } = require('../utils/dates');
 const { isValidAmount } = require('../utils/money');
 
-const PAYMENT_METHODS = ['cash', 'gcash', 'maya', 'bank_transfer', 'other'];
+// Phase 19: the only methods for new payments. Old records may still say maya or other.
+const PAYMENT_METHODS = ['cash', 'gcash', 'maribank', 'bank_transfer'];
 
 const idParam = param('id').isInt({ min: 1 }).withMessage('Invalid record id.');
 const paymentIdParam = param('paymentId').isInt({ min: 1 }).withMessage('Invalid payment id.');

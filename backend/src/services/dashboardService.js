@@ -42,11 +42,19 @@ const moneyFields = (row, fields) => {
   return out;
 };
 
+const METHOD_ORDER = ['cash', 'gcash', 'maribank', 'bank_transfer', 'other'];
+const METHOD_FIELDS = ['contributions_this_month', 'repayments_this_month', 'this_month', 'last_month', 'all_time'];
+
 async function staff() {
   await Promise.all([ensureGenerated(), loanService.ensureLoanStatuses()]);
   const today = await getToday();
   const range = monthRange(today);
-  const [cards, trends, performance, contributionStatus, loanStatus, recent, cycle, behind] = await Promise.all([
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  const last = monthRange(month === 1 ? `${year - 1}-12-01` : `${year}-${pad(month - 1)}-01`);
+  const [methods, methodMonthly, cards, trends, performance, contributionStatus, loanStatus, recent, cycle, behind] = await Promise.all([
+    dashboardModel.moneyInByMethod({ ...range, lastStart: last.monthStart, lastEnd: last.monthEnd }),
+    dashboardModel.moneyInMonthly(today),
     dashboardModel.staffCards(range),
     dashboardModel.monthlyTrends(today),
     dashboardModel.collectionPerformance(today),
@@ -69,6 +77,15 @@ async function staff() {
       collectionPerformance: performance.map((r) => moneyFields(r, ['expected', 'actual'])),
       contributionStatus,
       loanStatus,
+    },
+    // Phase 19: money received per payment method. The four current methods are always listed;
+    // "other" (methods no longer offered) only when it has money.
+    moneyIn: {
+      methods: METHOD_ORDER.map((m) => methods.find((r) => r.method === m) || { method: m })
+        .filter((r) => r.method !== 'other' || r.all_time)
+        .map((r) => ({ method: r.method, ...Object.fromEntries(METHOD_FIELDS.map((f) => [f, money(r[f] || 0)])) })),
+      totals: Object.fromEntries(METHOD_FIELDS.map((f) => [f, fromCents(methods.reduce((s, r) => s + toCents(r[f]), 0))])),
+      monthly: methodMonthly.map((r) => moneyFields(r, METHOD_ORDER)),
     },
     recent,
     // Phase 14: members with missed cutoffs or overdue loans, most owed first.

@@ -11,7 +11,8 @@ const { logAudit } = require('./auditService');
 const { ensureGenerated } = require('./contributionGenerationService');
 const { assertCycleOpen } = require('./cycleGuard');
 
-const PAYMENT_METHODS = ['cash', 'gcash', 'maya', 'bank_transfer', 'other'];
+// Phase 19: the only methods for new payments. Old records may still say maya or other.
+const PAYMENT_METHODS = ['cash', 'gcash', 'maribank', 'bank_transfer'];
 const STATUSES = ['paid', 'partial', 'pending', 'no_contribution'];
 
 async function withTransaction(work) {

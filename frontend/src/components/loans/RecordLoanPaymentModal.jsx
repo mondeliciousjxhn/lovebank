@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import Modal from '../common/Modal.jsx';
 import { recordLoanPayment } from '../../services/loanApi';
 import { getErrorMessage } from '../../utils/errors';
-import { formatPeso, fullName, todayManila, METHOD_LABELS } from '../../utils/format';
+import { formatPeso, fullName, todayManila, METHOD_LABELS, PAYMENT_METHODS } from '../../utils/format';
 import { inputClass, primaryButton } from '../../utils/styles';
 
 export default function RecordLoanPaymentModal({ loan, nextDue, onClose, onSaved }) {
@@ -78,7 +78,7 @@ export default function RecordLoanPaymentModal({ loan, nextDue, onClose, onSaved
           <div>
             <label className={label} htmlFor="lp-method">Payment method</label>
             <select id="lp-method" className={inputClass} value={method} onChange={(e) => setMethod(e.target.value)}>
-              {Object.entries(METHOD_LABELS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+              {PAYMENT_METHODS.map((value) => <option key={value} value={value}>{METHOD_LABELS[value]}</option>)}
             </select>
           </div>
         </div>

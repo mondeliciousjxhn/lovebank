@@ -13,7 +13,8 @@ const cashModel = require('../models/cashModel');
 const settingsModel = require('../models/settingsModel');
 const { logAudit } = require('./auditService');
 
-const PAYMENT_METHODS = ['cash', 'gcash', 'maya', 'bank_transfer', 'other'];
+// Phase 19: the only methods for new payments. Old records may still say maya or other.
+const PAYMENT_METHODS = ['cash', 'gcash', 'maribank', 'bank_transfer'];
 const INTEREST_METHODS = ['none', 'flat'];
 const LIST_STATUSES = [
   'pending', 'approved', 'released', 'partially_paid', 'overdue', 'fully_paid', 'cancelled', 'active',

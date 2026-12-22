@@ -9,7 +9,7 @@ const STATUS = {
   overdue: 'Overdue', cancelled: 'Cancelled', active: 'Active', inactive: 'Inactive',
 };
 const METHODS = {
-  cash: 'Cash', gcash: 'GCash', maya: 'Maya', bank_transfer: 'Bank transfer', other: 'Other',
+  cash: 'Cash', gcash: 'GCash', maribank: 'MariBank', bank_transfer: 'Bank Transfer', maya: 'Maya', other: 'Other',
   payout_deduction: 'Deducted from payout',
 };
 const LEDGER = {

@@ -3,7 +3,8 @@ const { isValidIsoDate } = require('../utils/dates');
 const { isValidAmount } = require('../utils/money');
 const { isValidRate } = require('../utils/loanMath');
 
-const PAYMENT_METHODS = ['cash', 'gcash', 'maya', 'bank_transfer', 'other'];
+// Phase 19: the only methods for new payments. Old records may still say maya or other.
+const PAYMENT_METHODS = ['cash', 'gcash', 'maribank', 'bank_transfer'];
 const MAX_TERM = 60;
 
 const idParam = param('id').isInt({ min: 1 }).withMessage('Invalid record id.');

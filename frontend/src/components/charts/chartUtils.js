@@ -14,4 +14,9 @@ export function compactPeso(value) {
   return `₱${n}`;
 }
 
-export const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'];
+export const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
+
+// Phase 19: each payment method keeps its own colour wherever it appears.
+export const METHOD_COLORS = {
+  cash: SERIES[0], gcash: SERIES[1], maribank: SERIES[2], bank_transfer: SERIES[3], other: 'var(--series-other)',
+};

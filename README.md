@@ -132,6 +132,18 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - To restore: extract the ZIP, then `npm run prod:restore -- <extracted folder>` into an **empty** database.
 - New npm package on the server: `archiver` (it was already installed as part of `exceljs`). No migration.
 
+## Payment methods and dashboard (Phase 19)
+
+- New payments can only be **Cash, GCash, MariBank or Bank Transfer** (the backend refuses anything else).
+  Older records that say Maya or Other keep that label.
+- Staff dashboard, from the top: quick links; **Total Balance** with money received this month (compared with
+  last month); **Needs attention** (one list, only what is waiting); **Money received by payment method**
+  (this month, last month and all time per method, and a chart per month); trends; this cycle; members who
+  are behind; recent activity in tabs.
+- "Money received" is contributions and loan repayments. Loan releases, payouts and Cash Ledger entries
+  have no payment method, so they are not split by method.
+- No migration. No new npm packages.
+
 ## Paying December early (Phase 18)
 
 - **Members > (member) > Advance payment > This payment is for: December contribution**: pays only December's

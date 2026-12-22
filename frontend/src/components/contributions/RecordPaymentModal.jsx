@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import Modal from '../common/Modal.jsx';
 import { recordPayment } from '../../services/contributionApi';
 import { getErrorMessage } from '../../utils/errors';
-import { formatPeso, formatDate, fullName, periodLabel, todayManila, METHOD_LABELS } from '../../utils/format';
+import { formatPeso, formatDate, fullName, periodLabel, todayManila, METHOD_LABELS, PAYMENT_METHODS } from '../../utils/format';
 import { inputClass, primaryButton } from '../../utils/styles';
 
 export default function RecordPaymentModal({ contribution, onClose, onSaved }) {
@@ -74,9 +74,7 @@ export default function RecordPaymentModal({ contribution, onClose, onSaved }) {
           <div>
             <label className={label} htmlFor="pay-method">Payment method</label>
             <select id="pay-method" className={inputClass} value={method} onChange={(e) => setMethod(e.target.value)}>
-              {Object.entries(METHOD_LABELS).filter(([value]) => value !== 'payout_deduction').map(([value, text]) => (
-                <option key={value} value={value}>{text}</option>
-              ))}
+              {PAYMENT_METHODS.map((value) => <option key={value} value={value}>{METHOD_LABELS[value]}</option>)}
             </select>
           </div>
         </div>
