@@ -65,7 +65,7 @@ async function main() {
   });
 
   let first;
-  await run.check('an advance pays the next cutoffs straight away, each with a receipt and cash row', async () => {
+  await run.check('an advance pays the next cutoffs straight away, with one receipt and a cash row each', async () => {
     const before = await cashOf();
     const r = await mod.post(`/members/${A.id}/advance`, {
       amount: '2500', payment_date: today, payment_method: 'gcash', reference_number: 'GC-ADV-1', remarks: 'Paid ahead',
@@ -77,9 +77,7 @@ async function main() {
       [`${NEXT}-01-31`, '1000.00', 'paid'],
       [`${NEXT}-02-15`, '500.00', 'partial'],
     ]);
-    const receipts = r.body.allocations.map((a) => a.receipt_number);
-    assert.equal(new Set(receipts).size, 3);
-    assert.ok(receipts.every((n) => /^AV-\d{4}-\d{6}$/.test(n)));
+    assert.match(r.body.receipt_number, /^AV-\d{4}-\d{6}$/);
     assert.equal(await cashOf() - before, 250000);
     const refs = (await db.query('SELECT reference_number FROM contribution_payments WHERE advance_id = $1 ORDER BY id', [r.body.advance_id])).rows;
     assert.deepEqual(refs.map((x) => x.reference_number), ['GC-ADV-1', null, null]);

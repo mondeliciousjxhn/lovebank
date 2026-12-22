@@ -132,6 +132,17 @@ with `_test`) and never touch your `lovebank` database. In the `backend` folder:
 - To restore: extract the ZIP, then `npm run prod:restore -- <extracted folder>` into an **empty** database.
 - New npm package on the server: `archiver` (it was already installed as part of `exceljs`). No migration.
 
+## One receipt per advance payment (Phase 20)
+
+- An advance payment gets **one receipt with one number**, on one A5 page, that lists every cutoff it covers
+  (up to 24). A cutoff that is not fully paid says "Partly paid". Download it right after saving, or by
+  clicking the receipt number on any of its cutoffs.
+- If one of the cutoff payments is voided, its line prints VOID and the receipt shows the amount still valid. If all are
+  voided, the whole receipt prints **VOID**.
+- Advances recorded before this phase keep their separate receipts, because issued numbers are permanent.
+- Migration `016_advance_receipts.sql`: run `npm run migrate` locally and `npm run prod:migrate` for the live
+  database **before** pushing. Make a new backup afterwards: a backup restores only into the same migrations.
+
 ## Payment methods and dashboard (Phase 19)
 
 - New payments can only be **Cash, GCash, MariBank or Bank Transfer** (the backend refuses anything else).

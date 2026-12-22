@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { contributionReceiptOn } = require('./receiptModel');
 const { createFilter } = require('../utils/sql');
 
 // Read-only report queries. Every query is parameterized; date filters are Manila dates (YYYY-MM-DD).
@@ -341,7 +342,7 @@ function memberTransactions(memberId, f, limit) {
          FROM contribution_payments cp
          JOIN contributions c ON c.id = cp.contribution_id
          JOIN contribution_periods p ON p.id = c.contribution_period_id
-         LEFT JOIN receipts rc ON rc.source_table = 'contribution_payments' AND rc.payment_id = cp.id
+         LEFT JOIN receipts rc ON ${contributionReceiptOn('rc', 'cp')}
        UNION ALL
        SELECT l.member_id, l.release_date, 'loan_release', NULL, l.loan_reference,
               l.principal_amount, NULL, NULL,

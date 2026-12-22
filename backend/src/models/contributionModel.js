@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { contributionReceiptOn } = require('./receiptModel');
 const { escapeLike, createFilter } = require('../utils/sql');
 
 const run = (client) => client || pool;
@@ -226,7 +227,7 @@ const PAYMENT_FROM = `
   JOIN contribution_periods p ON p.id = c.contribution_period_id
   JOIN users u ON u.id = cp.recorded_by
   LEFT JOIN users vu ON vu.id = cp.voided_by
-  LEFT JOIN receipts rc ON rc.source_table = 'contribution_payments' AND rc.payment_id = cp.id
+  LEFT JOIN receipts rc ON ${contributionReceiptOn('rc', 'cp')}
 `;
 
 function paymentFilter(f) {

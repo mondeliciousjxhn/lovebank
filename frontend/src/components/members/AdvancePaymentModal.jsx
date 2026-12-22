@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import Modal from '../common/Modal.jsx';
+import ReceiptButton from '../documents/ReceiptButton.jsx';
 import CycleProgress from '../contributions/CycleProgress.jsx';
 import { getAdvanceSummary, recordAdvance } from '../../services/memberApi';
 import { getErrorMessage } from '../../utils/errors';
@@ -61,19 +62,23 @@ export default function AdvancePaymentModal({ member, onClose, onSaved }) {
           <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">{result.message}</p>
           <table className="w-full text-left" aria-label="Cutoffs paid">
             <thead className="text-xs uppercase text-slate-500 dark:text-slate-400">
-              <tr><th className="py-1">Cutoff</th><th className="py-1 text-right">Amount</th><th className="py-1">Status</th><th className="py-1">Receipt</th></tr>
+              <tr><th className="py-1">Cutoff</th><th className="py-1 text-right">Amount</th><th className="py-1 pl-4">Status</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
               {result.allocations.map((a) => (
                 <tr key={a.payment_id}>
                   <td className="py-1">{formatDate(a.cutoff_date)}</td>
                   <td className="py-1 text-right tabular">{formatPeso(a.amount)}</td>
-                  <td className="py-1">{a.status === 'paid' ? 'Paid' : 'Partly paid'}</td>
-                  <td className="py-1 font-mono text-xs">{a.receipt_number}</td>
+                  <td className="py-1 pl-4">{a.status === 'paid' ? 'Paid' : 'Partly paid'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <p className="flex flex-wrap items-center gap-x-1">
+            One receipt for all of it:
+            {/* Any payment of the advance opens the advance's receipt. */}
+            <ReceiptButton kind="contribution" payment={{ id: result.allocations[0].payment_id, receipt_number: result.receipt_number }} />
+          </p>
           <div className="flex justify-end pt-2">
             <button type="button" className={primaryButton} onClick={() => onSaved(result.message)}>Done</button>
           </div>
@@ -104,8 +109,8 @@ export default function AdvancePaymentModal({ member, onClose, onSaved }) {
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {forDecember
-                ? 'The amount pays only the two December cutoffs, and each gets its own receipt. '
-                : 'The amount pays the next cutoffs that are not yet due, earliest first, and each gets its own receipt. '}
+                ? 'The amount pays only the two December cutoffs, with one receipt. '
+                : 'The amount pays the next cutoffs that are not yet due, earliest first, with one receipt for all of them. '}
               Cutoffs already past due are not covered: record those with the normal payment.
             </p>
           </div>

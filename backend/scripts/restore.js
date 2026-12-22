@@ -60,6 +60,7 @@ async function main() {
     if (hasReceipts) {
       await client.query('ALTER TABLE contribution_payments DISABLE TRIGGER contribution_payments_issue_receipt');
       await client.query('ALTER TABLE loan_payments DISABLE TRIGGER loan_payments_issue_receipt');
+      await client.query('ALTER TABLE contribution_advances DISABLE TRIGGER contribution_advances_issue_receipt');
     }
     await client.query('DELETE FROM system_settings');
     let loanLinks = [];
@@ -89,6 +90,7 @@ async function main() {
     if (hasReceipts) {
       await client.query('ALTER TABLE contribution_payments ENABLE TRIGGER contribution_payments_issue_receipt');
       await client.query('ALTER TABLE loan_payments ENABLE TRIGGER loan_payments_issue_receipt');
+      await client.query('ALTER TABLE contribution_advances ENABLE TRIGGER contribution_advances_issue_receipt');
     }
     // New records must get ids after the restored ones.
     for (const table of tables.filter((t) => TABLES.keyOf(t) === 'id')) {

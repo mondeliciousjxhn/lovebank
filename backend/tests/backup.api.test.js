@@ -45,6 +45,8 @@ async function main() {
   const loan = (await admin.post('/loans', { member_id: m.id, principal: '1000', loan_date: today, term_months: 2, release_now: true })).body.loan;
   assert.equal((await admin.post(`/loans/${loan.id}/payments`, { amount: '50', payment_date: today, payment_method: 'cash' })).status, 201);
   assert.equal((await admin.post(`/contributions/${c.id}/payments`, { amount: '100', payment_date: today, payment_method: 'gcash' })).status, 201);
+  // Phase 20: an advance over several cutoffs has one receipt.
+  assert.equal((await admin.post(`/members/${m.id}/advance`, { amount: '1000', payment_date: today, payment_method: 'cash' })).status, 201);
   const adminId = (await one("SELECT id FROM users WHERE username = 'admin1'")).id;
   await db.query(`INSERT INTO cycles (cycle_year, start_date, end_date, total_contributions, total_interest, total_heads,
                     dividend_per_head, total_deductions, total_net_payout, closed_by)
@@ -135,7 +137,7 @@ async function main() {
     script('backup', h.TEST_DB, [dir]);
     folder = path.join(dir, fs.readdirSync(dir)[0]);
     const manifest = JSON.parse(fs.readFileSync(path.join(folder, 'manifest.json'), 'utf8'));
-    assert.equal(manifest.counts.receipts, 3);
+    assert.equal(manifest.counts.receipts, 4);
     assert.equal(manifest.counts.receipt_counters, 1);
     assert.equal(manifest.counts.cycles, 1);
     assert.equal(manifest.counts.cycle_payouts, 1);
@@ -188,7 +190,7 @@ async function main() {
     const r = new Client(conn(RESTORE_DB));
     await r.connect();
     try {
-      assert.equal((await r.query('SELECT COUNT(*)::int n FROM receipts')).rows[0].n, 3);
+      assert.equal((await r.query('SELECT COUNT(*)::int n FROM receipts')).rows[0].n, 4);
     } finally {
       await r.end();
     }

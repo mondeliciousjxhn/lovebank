@@ -185,6 +185,12 @@ async function recordAdvance(memberId, data, actor, ip) {
       [member.id, year, fromCents(amountCents), data.payment_date, data.payment_method, reference, remarks, actor.id]
     );
 
+    // One receipt for the whole advance, issued by the database trigger (migration 016).
+    const { rows: [receipt] } = await client.query(
+      "SELECT receipt_number FROM receipts WHERE source_table = 'contribution_advances' AND payment_id = $1",
+      [advance.id]
+    );
+
     const headValue = await settingsModel.getValue('head_value', client);
     let left = amountCents;
     const allocations = [];
@@ -238,13 +244,9 @@ async function recordAdvance(memberId, data, actor, ip) {
         recordedBy: actor.id,
       });
       const result = await recompute(client, contributionId, actor.id, today);
-      const { rows: [rc] } = await client.query(
-        "SELECT receipt_number FROM receipts WHERE source_table = 'contribution_payments' AND payment_id = $1",
-        [paymentId]
-      );
       allocations.push({
         contribution_id: contributionId, payment_id: paymentId, cutoff_date: c.cutoff_date, due_date: c.due_date,
-        amount, status: result.status, receipt_number: rc ? rc.receipt_number : null,
+        amount, status: result.status,
       });
       left -= part;
     }
@@ -257,6 +259,7 @@ async function recordAdvance(memberId, data, actor, ip) {
         recordId: member.id,
         newValues: {
           advance_id: advance.id,
+          receipt_number: receipt.receipt_number,
           cycle_year: year,
           amount: fromCents(amountCents),
           payment_date: data.payment_date,
@@ -274,6 +277,7 @@ async function recordAdvance(memberId, data, actor, ip) {
     return {
       message: `Advance payment of ${formatPeso(fromCents(amountCents))} recorded: ${allocations.length} cutoff(s) paid ahead.`,
       advance_id: advance.id,
+      receipt_number: receipt.receipt_number,
       allocations,
       summary,
     };

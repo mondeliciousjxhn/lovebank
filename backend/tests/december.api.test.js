@@ -71,7 +71,7 @@ async function main() {
       [`${NEXT}-12-15`, `${NEXT}-11-30`, '1000.00', 'paid'],
       [`${NEXT}-12-31`, `${NEXT}-11-30`, '1000.00', 'paid'],
     ]);
-    assert.ok(r.body.allocations.every((a) => a.receipt_number));
+    assert.match(r.body.receipt_number, /^AV-\d{4}-\d{6}$/);
     assert.deepEqual(r.body.summary.december, { total: '2000.00', paid: '2000.00', max_advance: '0.00' });
     assert.equal(r.body.summary.paid_up_to, null); // January is still unpaid
     assert.equal((await admin.get('/cash/summary')).body.balance, '2000.00');

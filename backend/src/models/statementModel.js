@@ -1,5 +1,6 @@
 // Read-only queries for a member's statement of account.
 const { pool } = require('../config/db');
+const { contributionReceiptOn } = require('./receiptModel');
 
 // Contribution payments made in the date range (voided ones too, so they can be shown).
 async function contributionPayments(memberId, from, to) {
@@ -9,7 +10,7 @@ async function contributionPayments(memberId, from, to) {
        FROM contribution_payments cp
        JOIN contributions c ON c.id = cp.contribution_id
        JOIN contribution_periods p ON p.id = c.contribution_period_id
-       LEFT JOIN receipts rc ON rc.source_table = 'contribution_payments' AND rc.payment_id = cp.id
+       LEFT JOIN receipts rc ON ${contributionReceiptOn('rc', 'cp')}
       WHERE c.member_id = $1 AND cp.payment_date BETWEEN $2 AND $3
       ORDER BY cp.payment_date, cp.created_at, cp.id`,
     [memberId, from, to]

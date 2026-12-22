@@ -30,10 +30,45 @@ function purposeLines(r) {
       ['Cutoff date', L.dateLabel(p.cutoff_date)],
     ];
   }
+  if (r.kind === 'advance') {
+    const n = p.cutoffs.length;
+    return [['Payment for', `Advance contribution, ${n} cutoff${n === 1 ? '' : 's'}`]];
+  }
   return [
     ['Payment for', `Loan repayment, ${p.loan_reference}`],
     ['Loan released', p.release_date ? L.dateLabel(p.release_date) : '-'],
   ];
+}
+
+const sumCents = (items) => items.reduce((total, c) => total + Math.round(Number(c.amount) * 100), 0);
+
+// The cutoffs one advance payment covers, in two columns so a whole year (24) fits. Returns the new y.
+function drawCutoffs(doc, cutoffs, { left, width, y: startY }) {
+  let y = startY + 6;
+  doc.font('bold').fontSize(8).fillColor(MUTED).text('CUTOFFS COVERED', left, y);
+  y += 14;
+  const rowH = cutoffs.length > 12 ? 10 : 13;
+  const perColumn = Math.ceil(cutoffs.length / 2);
+  const colW = (width - 18) / 2;
+  cutoffs.forEach((c, i) => {
+    const x = left + (i < perColumn ? 0 : colW + 18);
+    const rowY = y + (i % perColumn) * rowH;
+    const partial = Number(c.paid_to_date) < Number(c.expected_amount);
+    const note = c.is_void ? 'VOID' : partial ? 'Partly paid' : '';
+    doc.font('regular').fontSize(8).fillColor(INK).text(L.dateLabel(c.cutoff_date), x + 6, rowY);
+    if (note) doc.font('regular').fontSize(7).fillColor(c.is_void ? RED : MUTED).text(note, x + 62, rowY + 0.8);
+    doc.font('bold').fontSize(8).fillColor(c.is_void ? MUTED : INK)
+      .text(formatPeso(c.amount), x + 100, rowY, { width: colW - 100, align: 'right', strike: c.is_void });
+  });
+  y += perColumn * rowH + 2;
+  doc.moveTo(left, y).lineTo(left + width, y).lineWidth(0.7).stroke(GOLD);
+  const total = sumCents(cutoffs);
+  const voided = sumCents(cutoffs.filter((c) => c.is_void));
+  const summary = voided
+    ? `Total ${formatPeso(total / 100)}   Voided ${formatPeso(voided / 100)}   Still valid ${formatPeso((total - voided) / 100)}`
+    : `Total ${formatPeso(total / 100)}`;
+  doc.font('bold').fontSize(9).fillColor(INK).text(summary, left, y + 3, { width, align: 'right' });
+  return y + 17;
 }
 
 function renderReceipt(r, { printedAt = new Date() } = {}) {
@@ -72,6 +107,7 @@ function renderReceipt(r, { printedAt = new Date() } = {}) {
   let y = top + 58;
   doc.font('regular').fontSize(8).fillColor(MUTED).text('RECEIVED FROM', left, y);
   doc.font('bold').fontSize(12).fillColor(INK).text(memberName(r), left, y + 11, { width });
+  y = Math.max(y, doc.y - 28); // a long name may need a second line
   doc.font('regular').fontSize(9).fillColor(MUTED).text(`Member no. ${r.member_number}`, left, y + 28);
 
   // ---- amount box
@@ -98,22 +134,29 @@ function renderReceipt(r, { printedAt = new Date() } = {}) {
   if (r.kind === 'loan' && !p.is_void) {
     rows.push(['Balance after payment', formatPeso(Math.max(0, Number(p.balance_after)))]);
   }
-  if (p.remarks) rows.push(['Remarks', p.remarks]);
+  // A voided advance leaves its remarks out: the void notice needs the room.
+  if (p.remarks && !(r.kind === 'advance' && p.is_void)) rows.push(['Remarks', p.remarks]);
   rows.push(['Recorded by', p.recorded_by_username]);
 
   const labelW = 128;
+  // Long text prints at most 3 lines, so the receipt always fits one A5 page.
+  // One line only when an advance lists more than 12 cutoffs below.
+  const maxH = doc.font('bold').fontSize(9).heightOfString(p.cutoffs?.length > 12 ? 'A' : 'A\nA\nA');
   rows.forEach(([label, value], i) => {
-    const h = Math.max(15, doc.font('regular').fontSize(9).heightOfString(String(value), { width: width - labelW - 8 }) + 5);
+    const h = Math.max(15, Math.min(maxH, doc.font('bold').fontSize(9).heightOfString(String(value), { width: width - labelW - 8 })) + 5);
     if (i % 2 === 0) doc.rect(left, y - 2, width, h).fill('#f8fafc');
     doc.font('regular').fontSize(9).fillColor(MUTED).text(label, left + 6, y + 1, { width: labelW });
-    doc.font('bold').fontSize(9).fillColor(INK).text(String(value), left + labelW, y + 1, { width: width - labelW - 8 });
+    doc.font('bold').fontSize(9).fillColor(INK).text(String(value), left + labelW, y + 1, { width: width - labelW - 8, height: maxH, ellipsis: true });
     y += h;
   });
+  if (r.kind === 'advance') y = drawCutoffs(doc, p.cutoffs, { left, width, y });
 
   // ---- void notice
   if (p.is_void) {
     y += 8;
-    const note = `This payment was voided on ${manila(p.voided_at, true)}${p.voided_by_username ? ` by ${p.voided_by_username}` : ''}. Reason: ${p.void_reason}. It is not counted in any balance. The receipt number is not reused.`;
+    const maxReason = p.cutoffs?.length > 12 ? 40 : 150;
+    const reason = p.void_reason.length > maxReason ? `${p.void_reason.slice(0, maxReason)}…` : p.void_reason;
+    const note = `This payment was voided on ${manila(p.voided_at, true)}${p.voided_by_username ? ` by ${p.voided_by_username}` : ''}. Reason: ${reason}. It is not counted in any balance. The receipt number is not reused.`;
     const h = doc.font('regular').fontSize(8.5).heightOfString(note, { width: width - 20 }) + 22;
     doc.roundedRect(left, y, width, h, 5).lineWidth(1).stroke(RED);
     doc.font('bold').fontSize(9).fillColor(RED).text('VOIDED', left + 10, y + 6);
@@ -132,9 +175,12 @@ function renderReceipt(r, { printedAt = new Date() } = {}) {
   // ---- signature and footer
   const bottom = doc.page.height - doc.page.margins.bottom;
   const sigY = Math.max(y + 30, bottom - 62);
-  doc.moveTo(left + width - 170, sigY).lineTo(left + width, sigY).lineWidth(0.7).stroke(MUTED);
-  doc.font('regular').fontSize(8).fillColor(MUTED)
-    .text('Received by (signature over printed name)', left + width - 170, sigY + 3, { width: 170, align: 'center' });
+  // Only a voided receipt with a long list can run out of room; it needs no signature.
+  if (sigY <= bottom - 36) {
+    doc.moveTo(left + width - 170, sigY).lineTo(left + width, sigY).lineWidth(0.7).stroke(MUTED);
+    doc.font('regular').fontSize(8).fillColor(MUTED)
+      .text('Received by (signature over printed name)', left + width - 170, sigY + 3, { width: 170, align: 'center' });
+  }
 
   doc.font('regular').fontSize(7).fillColor(MUTED)
     .text('This is an acknowledgement of payment for cooperative records. It is not a BIR official receipt or invoice.',

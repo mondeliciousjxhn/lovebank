@@ -53,6 +53,7 @@ function renderPayoutVoucher(v, { printedAt = new Date() } = {}) {
   let y = top + 58;
   doc.font('regular').fontSize(8).fillColor(MUTED).text('PAID TO', left, y);
   doc.font('bold').fontSize(12).fillColor(INK).text(v.member_name, left, y + 11, { width });
+  y = Math.max(y, doc.y - 28); // a long name may need a second line
   doc.font('regular').fontSize(9).fillColor(MUTED)
     .text(`Member no. ${v.member_number} · Year-end payout, ${v.cycle_year} cycle`, left, y + 28, { width });
 
@@ -83,7 +84,7 @@ function renderPayoutVoucher(v, { printedAt = new Date() } = {}) {
 
   const labelW = 170;
   rows.forEach(([label, value], i) => {
-    const h = Math.max(15, doc.font('regular').fontSize(9).heightOfString(String(value), { width: width - labelW - 8 }) + 5);
+    const h = Math.max(15, doc.font('bold').fontSize(9).heightOfString(String(value), { width: width - labelW - 8 }) + 5);
     if (i % 2 === 0) doc.rect(left, y - 2, width, h).fill('#f8fafc');
     doc.font('regular').fontSize(9).fillColor(MUTED).text(label, left + 6, y + 1, { width: labelW });
     doc.font('bold').fontSize(9).fillColor(INK).text(String(value), left + labelW, y + 1, { width: width - labelW - 8 });
